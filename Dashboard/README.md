@@ -31,9 +31,10 @@ dice «no superior» y explica por qué; si faltan resultados, dice que el vered
 
 | Sección | Ruta | Qué tiene |
 |---|---|---|
-| **Contexto** | `/` | El problema y la cifra del modelo original con su veredicto, por qué importa, la pregunta y los objetivos, las correcciones (el modelo original es propio y la recencia se calcula solo con el entrenamiento), la formulación, los datos (fuente, licencia, diccionario de variables), el pipeline de la metodología, las limitaciones, la ética, las conclusiones y los autores |
+| **Contexto** | `/` | El problema y la cifra del modelo original con su veredicto, por qué importa, la pregunta y los objetivos, la formulación, los datos (fuente, licencia, diccionario de variables), el pipeline de la metodología y las correcciones (el modelo original es propio y la recencia se calcula solo con el entrenamiento) |
 | **EDA** | `/eda` | Análisis exploratorio del entrenamiento con filtros globales: objetivo y balance, distribuciones, explorador bivariado, correlaciones, faltantes y atípicos, y la variable que generó el puntaje |
-| **Modelos** | `/modelos/<vista>` | Trece vistas en tres grupos |
+| **Modelos** | `/modelos/<vista>` | Siete vistas en el índice (los diez modelos y el modelo original); las seis de la EBM son un anexo, enlazado desde Conclusiones |
+| **Conclusiones** | `/conclusiones` | Lo que cierra la sustentación: las conclusiones, las limitaciones, la ética y los sesgos, los autores y la guía de la sustentación |
 
 Vistas de Modelos:
 
@@ -44,17 +45,22 @@ Vistas de Modelos:
 | | Diagnóstico | Matriz de confusión, ROC, precisión-recall y calibración; o reales frente a predichos, residuos, ACF e histograma, de los diez modelos |
 | | Interpretabilidad | Resumen SHAP global del modelo elegido, comparado con el modelo original |
 | | Comparación estadística | El veredicto del original condición por condición, el diagrama de diferencia crítica con los diez modelos (Friedman y Nemenyi), el original frente a cada benchmark (P1 a P4, p ajustados por Holm y tamaños del efecto) y, aparte, el análisis del Entregable 3 de la EBM frente a sus siete referencias |
-| El modelo original: BDL | Modelo original | La subsección que pide la guía: descripción y limitación que atiende, formulación, pseudocódigo, proposiciones, diferencias con la literatura, convergencia, lo que aprendió el índice, techo teórico, pruebas de hipótesis (con la sensibilidad de la prueba P4 a los empates de la campaña), robustez y veredicto explícito por tarea, con el análisis de la causa (las pruebas del predictor óptimo) |
+| Modelo original: BDL | Modelo original | La subsección que pide la guía: descripción y limitación que atiende, formulación, pseudocódigo, proposiciones, diferencias con la literatura, convergencia, lo que aprendió el índice, techo teórico, pruebas de hipótesis (con la sensibilidad de la prueba P4 a los empates de la campaña), robustez y veredicto explícito por tarea, con el análisis de la causa (las pruebas del predictor óptimo) |
 | | Ficha del modelo | La *model card* de BDL (también en `MODEL_CARD.md`) |
-| La EBM, benchmark interpretable | Algoritmo de la EBM | Formulación, pseudocódigo, sustento teórico, complejidad, pruebas y robustez de la EBM, como en el Entregable 3 |
+| Anexo: la EBM | Algoritmo de la EBM | Formulación, pseudocódigo, sustento teórico, complejidad, pruebas y robustez de la EBM, como en el Entregable 3 |
 | | Cómo decide | Las curvas de forma y la importancia de la EBM, leídas del modelo en vivo |
 | | Un cliente | La explicación exacta de un cliente con la EBM y el simulador |
 | | Campaña | A quién contactar si la capacidad no alcanza para todos (la EBM frente a cualquiera de los otros modelos) |
 | | Robustez | Ablación, optimizadores, sensibilidad, costo y curva de aprendizaje de la EBM |
 | | Errores | Dónde se equivoca la EBM y por qué |
 
-Cada vista responde una pregunta con cifras leídas de los datos; el botón «…» de cada tarjeta abre la tabla con los datos
-del gráfico y dice de qué archivos salen. Al pie de cada una, «Siguiente» lleva por el recorrido de la sustentación.
+El dash va **en el orden de la sustentación**: Contexto, EDA, Modelos y Conclusiones, y dentro de cada sección las
+subsecciones en el orden en que se exponen. Cada vista responde una pregunta con cifras leídas de los datos; el botón
+«…» de cada tarjeta abre la tabla con los datos del gráfico y dice de qué archivos salen. En cada pantalla queda a la vista lo esencial (lo que se expone y lo que la
+guía exige) y el resto va plegado en filas que se abren al pulsarlas. Cada sección tiene un **índice
+lateral** con sus subsecciones numeradas, y una página larga se muestra por **capítulos**: uno solo a la vista (cada uno
+con su dirección, como `/eda#la-trampa`; «Ver todo» muestra la página completa) y «Siguiente» para pasar al que sigue. El botón **«Sustentación»** de la barra superior abre la guía de la exposición: las tres partes y sus
+paradas, en orden, con «Anterior» y «Siguiente» (o las teclas Av Pág y Re Pág de un pasador de diapositivas).
 Las direcciones de la versión anterior (`/cliente`, `/comparacion`…) redirigen a su vista, y `/original` lleva a la del
 modelo original. Las vistas de la EBM llevan arriba un aviso: es un benchmark, no el modelo original.
 
@@ -199,12 +205,14 @@ de la app está escrita a mano: todas se leen de `datos/` o de `artifacts/`, o l
 
 ## Sistema de diseño
 
-Página gris claro, tarjetas casi blancas, navegación fija arriba con la sección activa en píldora negra, títulos grandes
-en peso normal y barras rayadas con la serie en foco sólida. Letra Inter, incluida en `assets/fuentes/` (licencia SIL
-OFL 1.1). El color solo codifica significado (cinco roles): azul para el modelo en foco (el modelo original, BDL, en las
-vistas de los diez modelos y en la suya; la EBM en las vistas de su grupo y en la mitad del Entregable 3 de la
-comparación), rosa para los benchmarks con que compite en la parte alta de la tabla (la EBM, LightGBM y los modelos de
-árboles), gris para los lineales, k-NN y Naive Bayes, casi negro para lo observado y gris claro para el contexto.
+Identidad minimalista: página gris muy claro, tarjetas blancas planas, barra superior translúcida con las secciones en
+un control segmentado, un índice lateral por sección, títulos en seminegrita y gráficos planos (la serie en foco sólida, las demás suaves). La letra
+es la del sistema en los equipos de Apple e Inter en los demás, incluida en `assets/fuentes/` (licencia SIL OFL 1.1). La
+paleta son cinco colores y el color solo codifica significado: azul para el acento y el modelo en foco (el modelo
+original, BDL, en las vistas de los diez modelos y en la suya; la EBM en las vistas de su grupo y en la mitad del
+Entregable 3 de la comparación), naranja para los benchmarks con que compite en la parte alta de la tabla (la EBM,
+LightGBM y los modelos de árboles), gris para los lineales, k-NN y Naive Bayes y para el contexto, y casi negro para el
+texto y lo observado.
 `DISENO.md` lo explica entero y `CONTRATO.md` es la guía para escribir o cambiar una vista.
 
 ## Archivos

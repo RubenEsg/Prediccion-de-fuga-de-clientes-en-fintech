@@ -843,17 +843,17 @@ def layout(variable=None, **_):
                 _lectura("clasificacion", id=f"{PRE}-lectura"),
             ], "2-1"),
         ], subtitulo="Qué pesa en la decisión: la parte de la importancia del modelo que corresponde a cada variable.",
-            fuentes=FUENTES_IMPORTANCIA),
+            fuentes=FUENTES_IMPORTANCIA, corto="Qué pesa"),
         ui.seccion("Cada variable aporta una curva, y la curva se puede leer", [
             html.Div(id=f"{PRE}-detalle", className="resultados"),
         ], subtitulo="Lo que el modelo suma según el valor de la variable, leído del modelo en vivo, y los clientes de entrenamiento "
                      "que respaldan cada tramo. Describe lo que el modelo asigna, no el efecto de cambiar la variable. El logit es la "
                      f"escala en que suma el modelo de clasificación: 0 equivale a un puntaje de {ui.num(float(M.sigmoide(0)), 1)} y, "
                      "cuanto más alto, más riesgo.",
-            controles=[selector, recta]),
+            controles=[selector, recta], corto="Curvas"),
         ui.seccion(f"El modelo completo son {F.entero(ficha['terminos'])} tablas con {F.entero(ficha['parametros'])} números", [
             html.Div(id=f"{PRE}-dentro", className="resultados"),
-        ], subtitulo="Una tabla por término: los cortes de la variable y un puntaje por tramo.", fuentes=FUENTES_DENTRO),
+        ], subtitulo="Una tabla por término: los cortes de la variable y un puntaje por tramo.", fuentes=FUENTES_DENTRO, corto="Modelo completo"),
     ])
 
 

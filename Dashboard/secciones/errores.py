@@ -596,7 +596,7 @@ def _pantalla():
                            leyenda=[(D.NOMBRE_MODELO["ebm"], D.ROL_VISTA_EBM["ebm"], "barra"), (XGB, D.ROL_VISTA_EBM[RIVAL], "rayada")]),
                 _captura(),
             ], "2-1"),
-        ], subtitulo=textos["segmentos_sub"], controles=[segmento, medida]),
+        ], subtitulo=textos["segmentos_sub"], controles=[segmento, medida], corto="Segmentos"),
         ui.seccion(textos["escalera"], [
             ui.rejilla([
                 ui.grafico(f"{PRE}-esc", tabla=_tabla_escalera(), fuentes=[F_CLIENTES, F_SEGMENTOS], alto="alto",
@@ -605,11 +605,11 @@ def _pantalla():
                                       f"de más. El número sobre cada pico es el de productos activos de sus clientes.")),
                 _porque(),
             ], "2-1"),
-        ], subtitulo=textos["escalera_sub"], controles=[nivel]),
+        ], subtitulo=textos["escalera_sub"], controles=[nivel], corto="Escalera"),
         ui.seccion(textos["casos"], [ui.cifras(_casos())], subtitulo=textos["casos_sub"],
-                   fuentes=[F_EJEMPLOS, F_META, F_CLIENTES, F_EBM]),
+                   fuentes=[F_EJEMPLOS, F_META, F_CLIENTES, F_EBM], corto="Casos"),
         ui.seccion(textos["cohortes"], [ui.rejilla(_cohortes(), "3")], subtitulo=textos["cohortes_sub"],
-                   fuentes=[F_CLIENTES, F_EBM]),
+                   fuentes=[F_CLIENTES, F_EBM], corto="Cohortes"),
         ui.pie([ui.nota("«Riesgo alto» es el cuarto superior del puntaje de propensión del conjunto de datos, no fuga observada. "
                         "Los errores se miden en los clientes de prueba, que ningún modelo vio al entrenarse.")]),
     ])

@@ -61,6 +61,7 @@ TAREA = {
 }
 # (Como el informe, «el AUC» va en masculino: «el AUC externo», «el mayor AUC medio».)
 D_INFERENCIA, D_AJUSTE, D_TAMANO, D_CORRIDA, D_RANGO = 3, 2, 3, 1, 1     # decimales de la tabla de costo del informe
+AIRE_PUNTOS = 0.06                  # aire a cada lado de la pista del gráfico de puntos, como parte del recorrido de la métrica
 CIFRAS_HIPERPARAMETRO = 4           # cifras significativas de un hiperparámetro real (0,02361 · 621)
 CARDINAL = {1: "un", 2: "dos", 3: "tres", 4: "cuatro", 5: "cinco", 6: "seis", 7: "siete", 8: "ocho", 9: "nueve", 10: "diez",
             12: "doce", 15: "quince", 16: "dieciséis"}
@@ -682,6 +683,31 @@ def _sub_eleccion(tarea):
             "del proyecto; BDL y LightGBM tienen una sola, la del protocolo de la corrección.")
 
 
+# --- La lámina: lo que se ve, como en la diapositiva -------------------------------------------------------------------
+def _lamina(tarea):
+    """Dónde queda el modelo original y la métrica externa de todos los modelos, en un gráfico de puntos (las cifras se
+    parecen tanto que una barra desde cero las dejaría iguales)."""
+    c = TAREA[tarea]
+    L, _ = _lideres(tarea)
+    foco = _foco(L)
+    e = L[L["modelo"] == foco].iloc[0]
+    b = L[L["modelo"] != foco].iloc[0]                    # L viene ordenada por la métrica externa: el mejor de los demás
+    lo, hi = float(L["externa"].min()), float(L["externa"].max())
+    aire = (hi - lo) * AIRE_PUNTOS or 1.0
+    filas = [(D.NOMBRE_MODELO[f["modelo"]], ui.num(f["externa"], c["d"]), (f["externa"] - lo + aire) / (hi - lo + 2 * aire),
+              f["modelo"] == foco) for _, f in L.iterrows()]
+    fichas = ui.cifras_lamina([
+        ui.dato(f"{F.entero(e['puesto'])}.º de {F.entero(len(L))}", f"queda {D.en_frase(foco)} en {c['que']}, en la validación anidada.",
+                "Puesto", foco=True),
+        ui.dato(ui.num(e["externa"], c["d"]), f"es su {c['externa_nombre']}.", D.NOMBRE_MODELO[foco]),
+        ui.dato(ui.num(b["externa"], c["d"]), "es el del mejor de los demás modelos.", D.NOMBRE_MODELO[b["modelo"]]),
+    ], 3)
+    sentido = "más es mejor" if c["mayor_es_mejor"] else "menos es mejor"
+    return [fichas, ui.tarjeta([ui.escala_puntos(filas)],
+                               titulo=f"{c['externa_nombre']} de los {_cardinal(len(L))} modelos: {sentido}",
+                               subtitulo="Media de los pliegues externos de la validación anidada, del mejor al peor.")]
+
+
 # --- La pantalla ----------------------------------------------------------------------------------------------------------
 def layout(tarea=None, modelo=None, **_):
     """`/modelos/lideres?tarea=regresion&modelo=bdl` abre con esa tarea y ese modelo (un valor desconocido cae en
@@ -706,20 +732,24 @@ def layout(tarea=None, modelo=None, **_):
             ui.tarjeta([html.Div(tabla, className="tabla-datos"), html.Div(notas, id=f"{PRE}-tabla-nota")],
                        titulo=html.Span(titulo, id=f"{PRE}-tabla-titulo"), subtitulo=html.Span(sub, id=f"{PRE}-tabla-sub"),
                        fuentes=FUENTES_TABLA),
-        ], subtitulo=f"La combinación de cada uno de los {_cardinal(len(L))} modelos de la tarea (el modelo original, los dos benchmarks "
-                     "recientes y los siete de clase), con su costo y su lugar en la comparación estadística."),
-        ui.seccion("La mejor combinación global y los finalistas", [html.Div(_global(inicial), id=f"{PRE}-global")],
-                   subtitulo=html.Span(_sub_global(inicial), id=f"{PRE}-s2-sub")),
-        ui.seccion("Cómo se eligió cada fila", [html.Div(_detalle(inicial, elegido), id=f"{PRE}-detalle")],
-                   subtitulo=html.Span(_sub_eleccion(inicial), id=f"{PRE}-s3-sub"), controles=[selector], id=f"{PRE}-eleccion"),
-    ])
+        ], lamina=[html.Div(_lamina(inicial), id=f"{PRE}-lamina", className="apilado")],
+            subtitulo=f"La combinación de cada uno de los {_cardinal(len(L))} modelos de la tarea (el modelo original, los dos benchmarks "
+                      "recientes y los siete de clase), con su costo y su lugar en la comparación estadística.", corto="La tabla",
+            resto="La tabla completa: combinación, prueba y costo de cada modelo"),
+        ui.plegar(ui.seccion("La mejor combinación global y los finalistas", [html.Div(_global(inicial), id=f"{PRE}-global")],
+                             subtitulo=html.Span(_sub_global(inicial), id=f"{PRE}-s2-sub")), corto="La tabla"),
+        ui.plegar(ui.seccion("Cómo se eligió cada fila", [html.Div(_detalle(inicial, elegido), id=f"{PRE}-detalle")],
+                             subtitulo=html.Span(_sub_eleccion(inicial), id=f"{PRE}-s3-sub"), controles=[selector], id=f"{PRE}-eleccion"),
+                  corto="La tabla"),
+    ], clase="pantalla--ceja")
 
 
 @callback(Output(f"{PRE}-respuesta", "children"), Output(f"{PRE}-avisos", "children"), Output(f"{PRE}-tabla-titulo", "children"),
           Output(f"{PRE}-tabla-sub", "children"), Output(f"{PRE}-tabla-nota", "children"), Output(f"{PRE}-tabla", "columns"),
           Output(f"{PRE}-tabla", "data"), Output(f"{PRE}-tabla", "sort_by"), Output(f"{PRE}-tabla", "filter_query"),
           Output(f"{PRE}-tabla", "active_cell"), Output(f"{PRE}-tabla", "selected_cells"), Output(f"{PRE}-global", "children"),
-          Output(f"{PRE}-s2-sub", "children"), Output(f"{PRE}-s3-sub", "children"), Input(f"{PRE}-tarea", "value"))
+          Output(f"{PRE}-s2-sub", "children"), Output(f"{PRE}-s3-sub", "children"), Output(f"{PRE}-lamina", "children"),
+          Input(f"{PRE}-tarea", "value"))
 def _por_tarea(tarea):
     """Todo lo que depende solo de la tarea. Al cambiarla se borran el orden, el filtro y la celda activa: las columnas
     cambian (en regresión no hay balanceo)."""
@@ -727,7 +757,7 @@ def _por_tarea(tarea):
     L, problemas = _lideres(tarea)
     titulo, sub, notas = _textos_tabla(tarea)
     return (_respuesta(tarea), _avisos(problemas), titulo, sub, notas, _columnas(tarea), _datos(tarea, L), [], "", None, [],
-            _global(tarea), _sub_global(tarea), _sub_eleccion(tarea))
+            _global(tarea), _sub_global(tarea), _sub_eleccion(tarea), _lamina(tarea))
 
 
 @callback(Output(f"{PRE}-modelo", "options"), Output(f"{PRE}-modelo", "value"), Input(f"{PRE}-tarea", "value"),

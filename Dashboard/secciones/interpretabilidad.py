@@ -553,11 +553,11 @@ def layout(tarea=None, modelo=None, **_):
                         ui.tarjeta(html.Div(id=f"{PRE}-lectura", className="resultados"), titulo="Qué es un valor SHAP",
                                    fuentes=[FUENTE_INDICE])], "2-1"),
         ], subtitulo="El resumen SHAP global del modelo elegido, precalculado con clientes de prueba fijos (los mismos para todos los "
-                     "modelos; en k-NN, una parte de ellos)."),
+                     "modelos; en k-NN, una parte de ellos).", corto="Importancia global"),
         ui.seccion("Cliente por cliente", [
             ui.grafico(f"{PRE}-enj", alto="alto", fuentes=fuentes + [FUENTE_CLIENTES]),
-        ], subtitulo="El mismo resumen sin promediar: además de cuánto pesa cada variable, en qué sentido empuja según su valor."),
-        ui.seccion(html.Span(id=f"{PRE}-s3-titulo"), [
+        ], subtitulo="El mismo resumen sin promediar: además de cuánto pesa cada variable, en qué sentido empuja según su valor.", corto="Cliente por cliente"),
+        ui.plegar(ui.seccion(html.Span(id=f"{PRE}-s3-titulo"), [
             ui.rejilla([ui.tarjeta(html.Div(id=f"{PRE}-comp", className="resultados"), titulo=html.Span(id=f"{PRE}-comp-titulo"),
                                    fuentes=[FUENTE_INDICE, FUENTE_TERMINOS]),
                         ui.tarjeta(html.Div(id=f"{PRE}-metodo", className="resultados"), titulo="Cómo se calculó y cómo se verificó",
@@ -567,7 +567,7 @@ def layout(tarea=None, modelo=None, **_):
                      "puntaje de propensión, no la fuga observada.", None, "Describe al modelo, no al cliente"),
         ], subtitulo="La guía pide comparar la interpretabilidad del modelo original con la de los demás: aquí, el orden de las "
                      "variables según cada uno. El índice de BDL, además, se lee en sus curvas por variable (vista «Modelo "
-                     "original»), y la EBM, en sus curvas de forma (vista «Cómo decide»)."),
+                     "original»), y la EBM, en sus curvas de forma (vista «Cómo decide»)."), corto="Cliente por cliente"),
     ])
 
 

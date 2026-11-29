@@ -1,10 +1,11 @@
 """Contexto · ¿Qué problema resolvemos y con qué datos?
 
-La primera sección del dash y el primer criterio de la sustentación (problema y formulación matemática). En una sola
-página, en el orden de la guía (§7.3.1): el problema y la cifra que lo responde, por qué importa, la pregunta y los
-objetivos, la formulación, los datos con su diccionario, la metodología (el pipeline, con un enlace a la vista que muestra
-cada paso), la búsqueda con dos fidelidades (y por qué no es Successive Halving), las limitaciones, la ética y los sesgos,
-las conclusiones, los autores y el recorrido de la sustentación.
+La primera sección del dash y el primer criterio de la sustentación (problema y formulación matemática), en el orden en
+que se expone: el problema y la cifra que lo responde, por qué importa, la pregunta y los objetivos, la formulación, los
+datos con su diccionario, la metodología (el pipeline, con un enlace a la vista que muestra cada paso), la búsqueda con dos
+fidelidades (y por qué no es Successive Halving) y las correcciones. Este archivo registra también la sección que cierra la
+sustentación, Conclusiones (/conclusiones): las conclusiones, las limitaciones, la ética y los sesgos, los autores y la guía
+de la sustentación. Van juntas porque comparten funciones y callbacks.
 
 Toda cifra sale de datos/, de artifacts/, del motor o de CITATION.cff, y cada tarjeta dice de qué archivo; la única
 excepción es la del costo de retener frente a conseguir un cliente, citada de Gallo (2014). El relato es el del proyecto
@@ -51,6 +52,7 @@ NIVEL_CONFORME = "0.90"           # nivel del intervalo conforme que se cita (cl
 LARGO_LISTA = 40                  # caracteres: una lista de categorías más larga no se escribe en el rango del diccionario
 LARGO_HUELLA = 16                 # caracteres de la huella sha256 del código del modelo original que se muestran
 UNION = "⁠"                  # une sin espacio: «29–30» no se parte en la raya en el teléfono
+MILLON = 1_000_000                # las transacciones se escriben en millones en la lámina de los datos
 CITACION = app.AQUI / "CITATION.cff"
 LICENCIA_MIT = "https://opensource.org/license/mit"
 LICENCIA_CC_BY = "https://creativecommons.org/licenses/by/4.0/deed.es"
@@ -440,7 +442,7 @@ def _importa():
                        "retención queda como trabajo futuro."),
         ], className="apilado"),
     ], "1-2")], titulo="Retener cuesta menos que conseguir")
-    return [costo, ui.rejilla([campana, huella, explicar], "3")]
+    return [costo, ui.rejilla([campana, explicar], "1-1"), ui.detalle([huella], "De dónde salen los datos de una fintech")]
 
 
 # --- 3. Pregunta y objetivos ----------------------------------------------------------------------------------------------
@@ -452,7 +454,7 @@ def _pregunta():
                     "clasificación, su AUC es mayor. Se fijaron en un protocolo, antes de ejecutar los experimentos, junto con la regla "
                     "de superioridad de la guía."]),
         ui.parrafo([html.Strong("Respuesta. "), f"Con esa regla, el veredicto del modelo original es: {_veredictos()}. La app dice lo "
-                    "que dicen los archivos de resultados, sea cual sea (", html.A("Conclusiones", href=f"#{PRE}-conclusiones"), ")."]),
+                    "que dicen los archivos de resultados, sea cual sea (", dcc.Link("Conclusiones", href="/conclusiones"), ")."]),
     ], titulo="La pregunta de investigación",
         fuentes=[D.fuente_original("veredicto.json"), D.fuente_original("condicion4.json"), PROTOCOLO])
 
@@ -479,7 +481,7 @@ def _pregunta():
         objetivo("Llevarlo a un producto en vivo", "Los modelos finales predicen en el momento, con su incertidumbre y su explicación; "
                  "el modelo original muestra, además, su conjunto de predicción.", [("Predicción en vivo", app.ruta_vista("prediccion"))]),
     ], titulo="Los objetivos")
-    return ui.rejilla([pregunta, objetivos], "1-2")
+    return [pregunta, ui.detalle([objetivos], "Los cinco objetivos del proyecto")]
 
 
 # --- Las correcciones tras la evaluación del proyecto final -----------------------------------------------------------------
@@ -635,7 +637,7 @@ def _datos():
                                      "tarjeta, así que se imputa con 0"),
         ("Atípicos", "no se recortan: son clientes muy activos, no errores"),
     ])], titulo="Lo que hizo el ETL", fuentes=[F_ETL, F_FALTANTES])
-    return [_sinteticos(), cifras, ui.rejilla([fuente, objetivo, limpieza], "3")]
+    return [_sinteticos(), cifras, ui.detalle([ui.rejilla([fuente, objetivo, limpieza], "3")], "Fuente, objetivo y limpieza de los datos")]
 
 
 # --- El diccionario de variables -------------------------------------------------------------------------------------------
@@ -1232,8 +1234,9 @@ def _conclusiones():
                                                             D.fuente("resultados/concordancia_validacion_prueba.csv"),
                                                             D.fuente("resultados/errores_segmentos.csv")])
     return (_conclusiones_original()
-            + [html.H3("La EBM, el benchmark interpretable: lo que sostiene el informe del Entregable 3"),
-               alcanza, ui.rejilla([datos, practica, legible, robusta], "1-1"), limites._futuro()])
+            + [ui.detalle([alcanza, ui.rejilla([datos, practica, legible, robusta], "1-1")],
+                          "La EBM, el benchmark interpretable: lo que sostiene el informe del Entregable 3"),
+               ui.detalle([limites._futuro()], "Trabajo futuro")])
 
 
 def _lista_frase(modelos):
@@ -1279,7 +1282,10 @@ def _autores():
                              subtitulo="Las del informe del Entregable 3, las principales del modelo original (el libro del proyecto "
                                        "final trae la lista completa), las dos de Successive Halving y Hyperband y la de la cifra "
                                        "del costo de retener.")
-    return [equipo, referencias, ui.destinos(limites._destinos())]
+    anexo = ui.destino(app.ANEXO[0], "modelo", "Anexo: la EBM",
+                       "Las seis vistas de la EBM del Entregable 3: su algoritmo, cómo decide, un cliente, la campaña, su robustez "
+                       "y sus errores.")
+    return [equipo, ui.destinos(limites._destinos() + [anexo]), ui.detalle([referencias], "Referencias")]
 
 
 # --- 11. Cómo recorrer el dashboard en la sustentación -----------------------------------------------------------------------
@@ -1293,95 +1299,236 @@ def _recorrido():
             enlaces += ([" · "] if i else []) + [dcc.Link(nombre.get(ruta, ruta), href=ruta)]
         return html.Span(enlaces)
 
-    def aqui(*anclas):
+    def aqui(*anclas, pagina=None):
+        """Enlaces a secciones por su id: de esta página (un ancla) o de otra (un enlace del dash, con su ancla)."""
         partes = []
         for i, (texto, ancla) in enumerate(anclas):
-            partes += ([" · "] if i else []) + [html.A(texto, href=f"#{PRE}-{ancla}")]
+            enlace = (html.A(texto, href=f"#{PRE}-{ancla}") if pagina is None else dcc.Link(texto, href=f"{pagina}#{PRE}-{ancla}"))
+            partes += ([" · "] if i else []) + [enlace]
         return partes
 
     filas = [
         ["Problema y formulación matemática", html.Span(["Contexto › "] + aqui(("Por qué importa", "importa"), ("Pregunta", "pregunta"),
                                                                               ("Formulación", "formulacion"), ("Datos", "datos"),
-                                                                              ("Diccionario", "diccionario")))],
+                                                                              ("Diccionario", "diccionario"), pagina="/"))],
         ["Análisis exploratorio", vistas("/eda")],
         ["Fundamentos teóricos del modelo original", html.Span(["Modelos › ", vistas("original")])],
         ["Implementación y diseño experimental", html.Span(["Contexto › "] + aqui(("Correcciones", "correcciones"),
                                                                                   ("Metodología", "metodologia"),
-                                                                                  ("Dos fidelidades", "fidelidad"))
+                                                                                  ("Dos fidelidades", "fidelidad"), pagina="/")
                                                            + [" · Modelos › ", vistas("lideres", "original")])],
         ["Resultados", html.Span(["Modelos › ", vistas("lideres", "comparacion", "prediccion", "diagnostico", "interpretabilidad")])],
-        ["Conclusiones y limitaciones", html.Span(["Contexto › "] + aqui(("Conclusiones", "conclusiones"), ("Limitaciones", "limites"),
+        ["Conclusiones y limitaciones", html.Span(["Conclusiones › "] + aqui(("Conclusiones", "conclusiones"), ("Limitaciones", "limites"),
                                                                          ("Sesgos", "sesgos"))
                                                   + [" · Modelos › ", vistas("ficha")])],
         ["La EBM, benchmark interpretable (Entregable 3)", html.Span(["Modelos › ", vistas("propuesto", "decide", "errores")])],
     ]
-    return ui.tarjeta([ui.tabla(["Criterio de la rúbrica", "Dónde se muestra"], filas, num=[False, False]),
-                       ui.nota("El pie de cada vista lleva a la siguiente del recorrido; la barra de arriba vuelve a las tres secciones.")],
-                      titulo="Un criterio, una parada")
+    rubrica = ui.tarjeta([ui.tabla(["Criterio de la rúbrica", "Dónde se muestra"], filas, num=[False, False])],
+                         titulo="Cada criterio de la rúbrica, en su parada")
+    return [_partes(), rubrica]
 
 
-# --- La página ---------------------------------------------------------------------------------------------------------------
+def _boton_guia(texto="Empezar la sustentación"):
+    """El botón que abre la guía en la primera parada (lo atiende guia.js; sin JavaScript lleva al primer capítulo)."""
+    boton = ui.boton(texto, href=app.paradas()[0]["href"], tipo="primario", icono="flecha-derecha")
+    setattr(boton, "data-guia-empezar", "1")
+    return boton
+
+
+def _partes():
+    """Las tres partes de la sustentación (app.SUSTENTACION), cada una con sus paradas enlazadas y su tiempo."""
+    tarjetas = []
+    for parte, tema, minutos, _lista in app.SUSTENTACION:
+        enlaces = [html.Li(dcc.Link([html.Span(str(p["i"] + 1), className="guia__num"), html.Span(p["nombre"])], href=p["href"],
+                                    className="parte__parada"))
+                   for p in app.paradas() if p["parte"] == parte]
+        tarjetas.append(ui.tarjeta([
+            html.Div([html.Span(parte, className="parte__numero"), html.Span(f"{minutos} min", className="parte__minutos")], className="parte__cab"),
+            html.H3(tema, className="tarjeta__titulo"),
+            html.Ul(enlaces, className="parte__lista"),
+        ]))
+    total = sum(m for _p, _t, m, _l in app.SUSTENTACION)
+    return html.Div([
+        html.Div(tarjetas, className="partes"),
+        html.Div(_boton_guia(), className="botonera"),
+        ui.nota(f"Son {total} minutos y {len(app.paradas())} paradas. El botón «Sustentación» de la barra superior abre una barra con la "
+                "parada actual y los botones «Anterior» y «Siguiente». Con ella abierta, las teclas Av Pág y Re Pág (las de un pasador "
+                "de diapositivas) pasan de parada; las flechas izquierda y derecha pasan de capítulo dentro de una pantalla."),
+    ], className="rejilla")
+
+
+# --- Las dos páginas: Contexto abre la exposición y Conclusiones la cierra ----------------------------------------------------
+# --- Láminas: lo que queda a la vista en cada capítulo, como en su diapositiva -------------------------------------------
+def _lamina_problema():
+    meta = M.meta()
+    op = meta["punto_operacion"]
+    return [ui.cifras_lamina([
+        ui.dato(f"5{UNION}–{UNION}25", f"veces más cuesta conseguir un cliente nuevo que retener uno ({_cita('gallo')}).",
+                "Retener cuesta menos"),
+        ui.dato(F.entero(op["contactados"]), f"de los {F.entero(meta['n_prueba'])} clientes de prueba caben en una campaña del "
+                                              f"{F.pct(op['fraccion'], 0)}.", "La campaña no alcanza"),
+        ui.dato("Explicable", "En finanzas, la decisión hay que poder justificarla.", "La decisión"),
+    ], 3), ui.remate("¿Supera a los benchmarks un modelo que trata el escalón del puntaje como una clase latente?", "La pregunta")]
+
+
+def _lamina_datos():
+    h = _hechos()
+    return [ui.cifras_lamina([
+        ui.dato(F.entero(h["etl"]["n_clientes"]), "clientes de una fintech colombiana."),
+        ui.dato(f"{F.num(h['tx_total'] / MILLON, 1)}{F.FIJO}M", "transacciones en el detalle."),
+        ui.dato(F.entero(h["n_pred"]), "predictores, tras la limpieza."),
+        ui.dato(_particion(), "entrenamiento y prueba."),
+    ], 4), ui.cifras_lamina([
+        ui.dato("Clasificación", "¿El cliente es de riesgo alto? Se mide con el AUC.", "Tarea"),
+        ui.dato("Regresión", "Predecir el puntaje mismo. Se mide con el RMSE.", "Tarea"),
+    ], 2), ui.frase("Los datos son sintéticos: lo que se concluye describe cómo se generó COFINFAD, no a los clientes de una fintech real.")]
+
+
+def _lamina_metodo():
+    h = _hechos()
+    return [ui.cifras_lamina([
+        ui.dato(F.entero(h["n_modelos"]), f"modelos por tarea: BDL y {_cardinal(_benchmarks())} benchmarks."),
+        ui.dato(f"{F.entero(h['k_ext'])}{F.FIJO}×{F.FIJO}{F.entero(h['k_int'])}",
+                f"validación anidada: {_cardinal(h['k_ext'])} pliegues miden y {_cardinal(h['k_int'])} eligen."),
+        ui.dato(F.entero(h["corridas"]), f"corridas y {F.num(h['horas'], 1)} horas de cómputo."),
+        ui.dato("1 vez", "se toca el conjunto de prueba, al final."),
+    ], 4), ui.frase(f"{_mayuscula(_cardinal(h['n_optimizadores']))} optimizadores y, en clasificación, {_cardinal(h['n_balanceos'])} "
+                    "balanceos. El protocolo se fijó antes de ver los resultados.")]
+
+
+def _primero_en_prueba():
+    """¿Queda el modelo original primero en el conjunto de prueba en las dos tareas?"""
+    for tarea, columna, menor in (("clasificacion", "auc_prueba", False), ("regresion", "rmse_prueba", True)):
+        t = D.lideres(tarea)
+        if O not in set(t["modelo"]) or columna not in t or t.sort_values(columna, ascending=menor).iloc[0]["modelo"] != O:
+            return False
+    return True
+
+
+def _lamina_conclusiones():
+    if all(D.veredicto_original(t) is None for t in TAREAS):
+        return None
+    puntos = []
+    m = D.modelo_original("regresion")
+    if m is not None and m.get("K"):
+        puntos.append(("Recupera la estructura", f"Encuentra los {_cardinal(int(m['K']))} niveles del puntaje sin ver la variable que "
+                                                 "los causa."))
+    c = V.conformal()["modelos"]
+    propio = (c.get(O, {}).get(NIVEL_CONFORME) or {}).get("conjunto")
+    r = D.veredicto_original("regresion")
+    if propio is not None and r is not None and r["mejor_benchmark"] in c:
+        veces = c[r["mejor_benchmark"]][NIVEL_CONFORME]["ancho"] / propio["largo"]
+        puntos.append(("Aporta en la incertidumbre", f"Sus conjuntos de predicción son {F.entero(veces)} veces más cortos y cubren lo "
+                                                     "que prometen."))
+    puntos.append(("El margen era mínimo", ("En la prueba queda primero en las dos tareas, pero no" if _primero_en_prueba() else "No")
+                   + " alcanza para llamarlo superior."))
+    return [ui.pasos_lamina([(F.entero(i), titulo, texto) for i, (titulo, texto) in enumerate(puntos, 1)]),
+            ui.remate(f"{_mayuscula(_veredictos().split(' (')[0])}.", "Veredicto con la regla de la guía")]
+
+
+def _lamina_limites():
+    aucs = [f[3] for f in _por_grupo("cohorte") if not math.isnan(f[3])]
+    return [ui.pasos_lamina([
+        ("Los datos", "Son sintéticos", "Las conclusiones describen cómo se generó COFINFAD, no a los clientes de una fintech real."),
+        ("La etiqueta", "Un puntaje, no una fuga", "Riesgo alto es el cuarto superior de un puntaje de propensión, no una fuga observada."),
+        ("La ética", "Riesgo de sesgo", f"Por cohorte de edad, el AUC de la EBM va de {ui.num(min(aucs), 3)} a {ui.num(max(aucs), 3)}: un "
+                                        "modelo no acierta igual en todos los grupos."),
+    ]), ui.remate("Nada de esto sirve para decidir sobre personas sin validarlo antes con fuga observada.", "Uso responsable")]
+
+
+def _pie(c):
+    return ui.pie([ui.nota(f"Datos: «{c['datos']['titulo']}» ({_cita_datos()}; {c['datos']['editor']}, licencia {c['datos']['licencia']}). "
+                           "«Riesgo alto» es el cuarto superior del puntaje de propensión del conjunto de datos, no fuga observada."),
+                   ui.nota(D.nota_ece()),
+                   ui.nota(f"Proyecto final de Machine Learning · Pregrado en Ciencia de Datos, Universidad del Norte · "
+                           f"{_autores_prosa(c['autores'])}.")])
+
+
 def layout(**_):
+    """Contexto (/): el problema y su respuesta, los datos y cómo se hizo. En el orden de la sustentación."""
     h = _hechos()
     c = _citacion()
     tarea = ui.control("Tarea:", ui.segmentado(f"{PRE}-tarea", [{"label": D.NOMBRE_TAREA[t], "value": t} for t in inicio.TAREA],
                                                "clasificacion"))
     grupo = ui.control("Mostrar:", ui.segmentado(f"{PRE}-dicc-grupo", [{"label": v, "value": k} for k, v in GRUPOS_DICC.items()], "todas"))
-    segmento = ui.control("Grupo:", ui.segmentado(f"{PRE}-segmento", [{"label": v[0], "value": k} for k, v in SEGMENTOS.items()], "cohorte"))
     correccion = D.estado_original().get("generado")          # cuándo se trajeron por última vez los resultados de la corrección
     respuesta = html.Div([
         html.Div([ui.chip("Datos sintéticos", "atencion"), ui.chip_valor("Versión", c["version"] or "—"),
                   ui.chip_valor("Datos del", _fecha(_origen()["datos"]))]
                  + ([ui.chip_valor("BDL, resultados del", _fecha(correccion))] if correccion else []), className="chips"),
-        html.Div(ui.boton("Cómo recorrer el dashboard", href=f"#{PRE}-recorrido", icono="flecha-abajo"), className="botonera"),
+        html.Div(_boton_guia(), className="botonera"),
     ])
     fid = _fidelidades()
-    sesgo_titulo, sesgo_cuerpo = _sesgo("cohorte")
     return ui.pantalla([
         ui.encabezado(app.SECCIONES[0][3], _subtitulo(), respuesta=[respuesta], pantalla="inicio"),
-        ui.seccion(_titulo_respuesta(), [html.Div(id=f"{PRE}-heroe")],
+        ui.seccion(_titulo_respuesta(), [], lamina=[html.Div(id=f"{PRE}-heroe")],
                    subtitulo="La cifra principal va con lo que la acota: la ventaja del modelo original sobre el mejor benchmark en la "
                              "validación anidada y lo que faltaba para el límite teórico. Cambie la tarea para ver la regresión.",
                    controles=[tarea],
                    fuentes=FUENTES_PRUEBAS[:2] + [D.fuente_original("lideres_<tarea>.csv"), D.fuente_original("veredicto.json"),
                                                   D.fuente_original("condicion4.json"), D.fuente_original("techo.json")],
-                   id=f"{PRE}-respuesta"),
-        ui.seccion("Por qué importa: retener cuesta menos que conseguir, la campaña no alcanza para todos y la decisión debe poder "
-                   "explicarse", _importa(), id=f"{PRE}-importa"),
-        ui.seccion("La pregunta: ¿supera a los benchmarks un modelo que trata el escalón del puntaje como una clase latente?",
-                   [_pregunta()], id=f"{PRE}-pregunta"),
-        ui.seccion("Las correcciones: el modelo original es propio y la recencia se calcula solo con el entrenamiento", _correcciones(),
-                   subtitulo="Las dos observaciones a la primera versión del proyecto final y lo que se hizo con cada una.",
-                   id=f"{PRE}-correcciones"),
-        ui.seccion(f"La formulación: una clasificación y una regresión sobre los mismos {F.entero(h['n_pred'])} predictores",
-                   [_formulacion()], subtitulo="Aprendizaje supervisado. Cada cliente es un vector de predictores y un puntaje de "
-                                               "propensión; las dos tareas comparten partición, preprocesamiento y validación.",
-                   id=f"{PRE}-formulacion"),
-        ui.seccion(f"Los datos: COFINFAD, {F.entero(h['etl']['n_clientes'])} clientes sintéticos de una fintech colombiana", _datos(),
+                   id=f"{PRE}-respuesta", corto="Resumen", resto="Cómo leer la cifra y de dónde sale"),
+        ui.seccion("Retener cuesta menos que conseguir",
+                   _importa() + [html.Div(_pregunta(), id=f"{PRE}-pregunta", className="apilado")], lamina=_lamina_problema(),
+                   subtitulo="Por qué importa: retener cuesta menos que conseguir, la campaña no alcanza para todos y la decisión "
+                             "debe poder explicarse.", id=f"{PRE}-importa", corto="Problema"),
+        ui.seccion(f"COFINFAD: {F.entero(h['etl']['n_clientes'])} clientes sintéticos", _datos(), lamina=_lamina_datos(),
                    subtitulo=f"Dos tablas de {(h['fecha_detalle'] or '')[:4]}: una fila por cliente y el detalle de las transacciones. "
-                             "El análisis exploratorio usa solo el entrenamiento.", id=f"{PRE}-datos"),
-        ui.seccion("El diccionario de variables: qué entra al modelo y qué se eliminó, con su motivo", [_diccionario()],
-                   controles=[grupo], id=f"{PRE}-diccionario"),
-        ui.seccion(f"La metodología: de los datos al dashboard, con {F.entero(h['corridas'])} corridas de validación anidada", _pipeline(),
-                   subtitulo="Cada paso abre la sección o la vista del dash que lo muestra.", id=f"{PRE}-metodologia"),
-        ui.seccion("La búsqueda de hiperparámetros usa dos fidelidades; no es Successive Halving", _fidelidad(),
-                   subtitulo=(f"La EBM se busca con {PARAMETRO[fid['ebm']['clave']][0]} = {F.entero(fid['ebm']['baja'])} y se reajusta "
-                              f"con {F.entero(fid['ebm']['alta'])}; Random Forest, con {F.entero(fid['random_forest']['baja'])} y "
-                              f"{F.entero(fid['random_forest']['alta'])} árboles. Successive Halving es otra cosa."
-                              if "ebm" in fid and "random_forest" in fid else None), id=f"{PRE}-fidelidad"),
-        ui.seccion("Limitaciones: el carácter sintético de los datos limita la utilidad práctica de las conclusiones", [
+                             "El análisis exploratorio usa solo el entrenamiento.", id=f"{PRE}-datos", corto="Datos"),
+        ui.plegar(ui.seccion(f"La formulación: una clasificación y una regresión sobre los mismos {F.entero(h['n_pred'])} predictores",
+                             [_formulacion()], subtitulo="Aprendizaje supervisado. Cada cliente es un vector de predictores y un puntaje "
+                                                         "de propensión; las dos tareas comparten partición, preprocesamiento y "
+                                                         "validación.", id=f"{PRE}-formulacion"), corto="Datos"),
+        ui.plegar(ui.seccion("El diccionario de variables: qué entra al modelo y qué se eliminó, con su motivo", [_diccionario()],
+                             controles=[grupo], id=f"{PRE}-diccionario"), corto="Datos"),
+        ui.seccion("Cómo se compararon los modelos", _pipeline(), lamina=_lamina_metodo(),
+                   subtitulo=f"La metodología: de los datos al dashboard, con {F.entero(h['corridas'])} corridas de validación anidada. "
+                             "Cada paso abre la sección o la vista del dash que lo muestra.", id=f"{PRE}-metodologia",
+                   corto="Metodología", resto="El recorrido completo, paso a paso"),
+        ui.plegar(ui.seccion("La búsqueda de hiperparámetros usa dos fidelidades; no es Successive Halving", _fidelidad(),
+                             subtitulo=(f"La EBM se busca con {PARAMETRO[fid['ebm']['clave']][0]} = {F.entero(fid['ebm']['baja'])} y se reajusta "
+                                        f"con {F.entero(fid['ebm']['alta'])}; Random Forest, con {F.entero(fid['random_forest']['baja'])} y "
+                                        f"{F.entero(fid['random_forest']['alta'])} árboles. Successive Halving es otra cosa."
+                                        if "ebm" in fid and "random_forest" in fid else None), id=f"{PRE}-fidelidad"), corto="Metodología"),
+        ui.plegar(ui.seccion("Las correcciones: el modelo original es propio y la recencia se calcula solo con el entrenamiento",
+                             _correcciones(),
+                             subtitulo="Las dos observaciones a la primera versión del proyecto final y lo que se hizo con cada una.",
+                             id=f"{PRE}-correcciones"), corto="Metodología"),
+        _pie(c),
+    ], clase="pantalla--portada")
+
+
+def _subtitulo_conclusiones():
+    return (f"Con la regla de superioridad de la guía, el veredicto del modelo original es: {_veredictos()}. Los datos son sintéticos: "
+            "las conclusiones describen cómo se generó COFINFAD, no a los clientes de una fintech real.")
+
+
+def layout_conclusiones(**_):
+    """Conclusiones (/conclusiones): lo que cierra la sustentación. Conclusiones, límites y ética, equipo y guía."""
+    c = _citacion()
+    segmento = ui.control("Grupo:", ui.segmentado(f"{PRE}-segmento", [{"label": v[0], "value": k} for k, v in SEGMENTOS.items()], "cohorte"))
+    sesgo_titulo, sesgo_cuerpo = _sesgo("cohorte")
+    return ui.pantalla([
+        ui.encabezado(app.SECCIONES[3][3], _subtitulo_conclusiones(), pantalla="limites"),
+        ui.seccion("Lo que sostienen los resultados", _conclusiones(), lamina=_lamina_conclusiones(),
+                   subtitulo="Primero, el modelo original, con lo que dicen los archivos de la corrección; después, la EBM, con las "
+                             "conclusiones del informe del Entregable 3. Cada cifra sale de los resultados guardados.",
+                   id=f"{PRE}-conclusiones", corto="Conclusiones", resto="Las conclusiones, una por una"),
+        ui.seccion("Lo que este trabajo no permite afirmar", [
             ui.aviso("Como señaló la evaluación del Entregable 3, las conclusiones describen las reglas con que se generó COFINFAD, no el "
                      "comportamiento de los clientes de una fintech real: que los modelos empaten aquí, o que el modelo original recupere "
                      "el escalón del puntaje, no garantiza que ocurra con otros datos, y ningún resultado de esta app sirve para decidir "
                      "sobre personas reales sin validarlo antes con fuga observada.", "atencion",
                      "Datos sintéticos, utilidad práctica limitada"),
             ui.rejilla([_trampa(), _usos()], "1-1"),
-            html.H3("Lo que este trabajo no permite afirmar"),
-            _no_permite(),
-        ], subtitulo="Lo que declara el informe, con su consecuencia, y los usos que no corresponden.", id=f"{PRE}-limites",
+            ui.detalle([_no_permite()], "Lo que este trabajo no permite afirmar, punto por punto"),
+        ], lamina=_lamina_limites(),
+            subtitulo="Limitaciones: el carácter sintético de los datos limita la utilidad práctica de las conclusiones. Lo que declara "
+                      "el informe, con su consecuencia, y los usos que no corresponden.", id=f"{PRE}-limites",
             fuentes=[D.fuente("resultados/pruebas_clasificacion.csv"), D.fuente("resultados/regresion_prueba.csv"), F_CORRIDAS,
-                     D.fuente_original("veredicto.json"), D.fuente_original("condicion4.json")]),
-        ui.seccion("Sesgos posibles: la EBM acierta y contacta distinto según la cohorte de edad", [
+                     D.fuente_original("veredicto.json"), D.fuente_original("condicion4.json")], corto="Límites y ética",
+            resto="Las limitaciones y los usos inadecuados"),
+        ui.plegar(ui.seccion("Sesgos posibles: la EBM acierta y contacta distinto según la cohorte de edad", [
             ui.rejilla([
                 ui.tarjeta([html.Div(sesgo_cuerpo, id=f"{PRE}-sesgo-cuerpo")], titulo=html.Span(sesgo_titulo, id=f"{PRE}-sesgo-titulo"),
                            subtitulo=f"En los {F.entero(M.meta()['n_prueba'])} clientes de prueba: AUC dentro del grupo y qué parte de "
@@ -1389,22 +1536,22 @@ def layout(**_):
                            fuentes=[D.fuente("clientes_prueba.parquet"), D.fuente("resultados/errores_segmentos.csv")]),
                 _sesgos_lado(),
             ], "2-1"),
-        ], controles=[segmento], id=f"{PRE}-sesgos"),
-        ui.seccion("Conclusiones: lo que sostienen los resultados", _conclusiones(),
-                   subtitulo="Primero, el modelo original, con lo que dicen los archivos de la corrección; después, la EBM, con las "
-                             "conclusiones del informe del Entregable 3. Cada cifra sale de los resultados guardados.",
-                   id=f"{PRE}-conclusiones"),
+        ], controles=[segmento], id=f"{PRE}-sesgos"), corto="Límites y ética"),
         ui.seccion("Quién lo hizo y dónde está el resto", _autores(),
                    subtitulo="El informe y sus dos secciones, el repositorio, el libro y los datos se abren en otra pestaña.",
-                   id=f"{PRE}-autores"),
-        ui.seccion("Cómo recorrer el dashboard en la sustentación", [_recorrido()],
-                   subtitulo="El recorrido sigue los criterios de la rúbrica, de arriba abajo.", id=f"{PRE}-recorrido"),
-        ui.pie([ui.nota(f"Datos: «{c['datos']['titulo']}» ({_cita_datos()}; {c['datos']['editor']}, licencia {c['datos']['licencia']}). "
-                        "«Riesgo alto» es el cuarto superior del puntaje de propensión del conjunto de datos, no fuga observada."),
-                ui.nota(D.nota_ece()),
-                ui.nota(f"Proyecto final de Machine Learning · Pregrado en Ciencia de Datos, Universidad del Norte · "
-                        f"{_autores_prosa(c['autores'])}.")]),
+                   id=f"{PRE}-autores", corto="Equipo"),
+        ui.plegar(ui.seccion("La sustentación: tres partes y sus paradas, en el orden de la exposición", _recorrido(),
+                             subtitulo="Cada parada abre la pantalla y el capítulo que le corresponde; debajo, dónde se muestra cada "
+                                       "criterio de la rúbrica.", id=f"{PRE}-recorrido"), corto="Equipo"),
+        _pie(c),
     ])
+
+
+# La segunda página de este archivo. Se registra aquí, y no en un archivo propio de paginas/, porque comparte con Contexto
+# sus funciones y sus callbacks: Dash ejecuta cada archivo de la carpeta, y un segundo archivo que importara este los
+# registraría dos veces.
+dash.register_page("paginas.conclusiones", path="/conclusiones", name="Conclusiones", title=f"Conclusiones · {app.MARCA}",
+                   layout=layout_conclusiones)
 
 
 # --- Callbacks ---------------------------------------------------------------------------------------------------------------

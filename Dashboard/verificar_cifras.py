@@ -85,13 +85,18 @@ cliente = A.server.test_client()
 deps = [d for d in cliente.get("/_dash-dependencies").get_json() if not d.get("clientside_function") and "_pages_" not in d["output"]]
 
 
-# Dónde vive ahora lo que mostraba cada pantalla de la versión de nueve: Inicio y Límites en Contexto, Datos en EDA y el
-# resto en su vista de Modelos (Modelo pasó a llamarse «Cómo decide»)
-DONDE = {"inicio": "/", "limites": "/", "datos": "/eda", "modelo": "/modelos/decide"}
+# Dónde vive ahora lo que mostraba cada pantalla de la versión de nueve: Inicio se repartió entre Contexto (lo que abre la
+# sustentación) y Conclusiones (lo que la cierra), y Límites también (la reproducibilidad quedó en Contexto y las
+# limitaciones en Conclusiones); Datos está en EDA y el resto en su vista de Modelos (Modelo pasó a llamarse «Cómo decide»)
+DONDE = {"inicio": ("/", "/conclusiones"), "limites": ("/", "/conclusiones"), "datos": ("/eda",), "modelo": ("/modelos/decide",)}
 
 
 def texto_de(pantalla: str) -> str:
-    ruta = DONDE.get(pantalla, pantalla if pantalla.startswith("/") else A.ruta_vista(pantalla))
+    rutas = DONDE.get(pantalla) or ((pantalla if pantalla.startswith("/") else A.ruta_vista(pantalla)),)
+    return llano(" \n ".join(_texto_de_ruta(ruta, pantalla) for ruta in rutas))
+
+
+def _texto_de_ruta(ruta: str, pantalla: str) -> str:
     if ruta.startswith("/modelos/"):
         pagina = next(p for p in dash.page_registry.values() if p.get("path_template"))
         arbol = pagina["layout"](vista=ruta.rsplit("/", 1)[1])
@@ -120,7 +125,7 @@ def texto_de(pantalla: str) -> str:
                 cadenas(json.loads(r.get_data(as_text=True)), trozos)
             elif r.status_code != 204:
                 raise SystemExit(f"{pantalla}: el callback {dep['output'][:60]} respondió {r.status_code}")
-    return llano(" \n ".join(trozos))
+    return " \n ".join(trozos)
 
 
 # ============================================================================ las cifras, leídas de datos/

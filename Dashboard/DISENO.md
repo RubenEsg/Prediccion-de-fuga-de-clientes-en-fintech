@@ -4,99 +4,95 @@
 > `ui.py` arma con ellos la plantilla de Plotly y los componentes; las páginas (`paginas/*.py`) solo componen esas piezas y
 > esos roles. `verificar_estilo.py` comprueba todo lo de abajo, en el código y en el navegador.
 >
-> Procedencia: es el sistema de diseño del laboratorio Dash del Data Challenge (proyecto Sobusa), portado a esta app. Se
-> conservaron los colores, la escala y los componentes; cambiaron los nombres de los roles (§2), se quitó todo lo propio de
-> aquel proyecto y se añadieron las piezas que pide una app de métricas entre 0 y 1 (§4 y §5).
+> Procedencia: los componentes vienen del laboratorio Dash del Data Challenge (proyecto Sobusa). La identidad visual (§1 a
+> §3) se rehízo para la sustentación del proyecto final: minimalista, con un solo acento, y pensada para exponer.
 
-## 1. Dirección: la referencia que eligió el usuario
+## 1. Dirección: minimalista, un solo acento, una idea por pantalla
 
-La referencia es el tablero **«Dashboard for payment and business analytics»** de Outcrowd en Dribbble:
-<https://dribbble.com/shots/26446179-Dashboard-for-payment-and-business-analytics>. De ella se toma:
+Tres decisiones gobiernan el resto:
 
-- página gris claro y **tarjetas casi blancas** muy redondeadas (radio 26 px), con borde fino y sombra difusa;
-- **navegación arriba**: logo + «Fuga de clientes» a la izquierda, las nueve pantallas como pestañas de texto (Inicio,
-  Datos, Modelo, Cliente, Campaña, Comparación, Robustez, Errores y Límites; la activa en **píldora negra**) y el chip
-  «Modelo en vivo» a la derecha;
-- **título enorme en peso normal** (la pregunta de la pantalla, hasta 60 px, interletrado cerrado) y, en la misma fila a la
-  derecha, los controles de la pantalla, **cada uno en su píldora gris** con el segmento elegido en blanco; si no caben
-  junto al título bajan a la derecha; en el teléfono va un control por línea;
-- cada tarjeta con su título a 24 px y el **botón redondo «…»** arriba a la derecha (abre la tabla gemela y las fuentes);
-- **cifras muy grandes en peso normal** (44 px; la protagonista hasta 72 px), lo secundario en gris;
-- **chips en píldora blanca** con sombra suave («▲ +0,08», «Umbral: 0,25»);
-- **barras rayadas** en diagonal (el color sobre su tinte) con la columna en foco **sólida** y una banda azul clara detrás;
-  escalón con relleno de rayas verticales; barras de progreso rayadas; matriz de puntos; tarjeta de lectura con degradado
-  naranja → azul con grano y texto blanco.
+- **El contenido manda.** Página gris muy claro (`#f5f5f7`) y tarjetas blancas planas, sin borde ni sombra: la tarjeta se
+  separa por el color, no por un adorno. Lo anidado dentro de una tarjeta lleva un borde fino.
+- **Un solo acento.** El azul es el único color de la interfaz (enlaces, botón principal, foco del teclado, la serie en
+  foco). El resto es tinta casi negra y grises. La paleta entera son cinco colores (§2).
+- **Una idea por pantalla, y en orden.** Una página larga se muestra por **capítulos**: un índice lateral numerado y un
+  solo capítulo a la vista (§8). Las secciones y los capítulos van en el orden de la sustentación; quien expone no se
+  desplaza buscando: pulsa «Siguiente».
 
-**La barra con nueve pestañas** (medida en Edge sin interfaz). A su tamaño, marca + pestañas + chip ocupan 1.232 px;
-compacta, 1.071 px. Contando 32 px de márgenes y hasta 17 px de la barra de desplazamiento de la página: desde 1300 px va
-todo a su tamaño; de 1140 a 1299 px va compacta (menos relleno, el nombre de la marca a 20 px) sin ocultar nada; de 1101 a
-1139 px, además, el chip queda solo con su icono (el texto sigue en `title` y `aria-label`); el nombre de la marca no se
-oculta nunca. Por debajo de 1101 px la navegación baja a una segunda fila y las pestañas se desplazan en horizontal, con
-la activa centrada a la vista.
+De ahí salen las piezas:
 
-Tipografía: **Inter** (SIL Open Font License 1.1; «Copyright (c) 2016 The Inter Project Authors»), variable, en
-`assets/fuentes/` (`InterVariable.woff2` y la licencia en `OFL.txt`), declarada con `@font-face` y `font-display: swap`:
-funciona sin internet. Respaldo: Segoe UI Variable Display, Segoe UI, system-ui.
+- **barra superior** translúcida y fija, de 56 px: logo y «Fuga de clientes» a la izquierda, las secciones (Contexto, EDA
+  y Modelos, las tres de la guía, y Conclusiones) en un **control segmentado** en el centro (la activa, en blanco) y, a
+  la derecha, «Modelo en vivo» y el botón **«Sustentación»**, que abre la guía de la exposición (§8);
+- **índice lateral** de la sección, a la izquierda: los controles de la pantalla y la lista de subsecciones (§8);
+- **título de pantalla** grande en seminegrita (la pregunta, de 40 a 56 px) y el subtítulo que la responde con la cifra;
+- **controles** (tarea, modelo) en píldoras grises con el segmento elegido en blanco. En una pantalla con capítulos van
+  arriba del índice lateral, que es lo que queda a la vista al bajar;
+- cada tarjeta con su título a 20 px en seminegrita y el **botón redondo «…»** (abre la tabla gemela y las fuentes);
+- **cifras grandes** en seminegrita (44 px; la protagonista hasta 68 px), lo secundario en gris;
+- **gráficos planos**: la serie en foco, sólida; las demás de su familia, «suaves» (el mismo color aclarado y con contorno
+  fino). Sin tramas, degradados ni sombras. La tarjeta de lectura («insight») es una losa de grafito con texto blanco.
+
+Por debajo de 760 px la barra superior ocupa dos filas (marca y botón arriba, secciones debajo). Por debajo de 1100 px el
+índice lateral pasa arriba del contenido y se abre con el botón «Índice».
+
+Tipografía: la del sistema en los equipos de Apple (SF Pro) y, en los demás, **Inter** (SIL Open Font License 1.1;
+«Copyright (c) 2016 The Inter Project Authors»), variable, en `assets/fuentes/` (`InterVariable.woff2` y la licencia en
+`OFL.txt`), declarada con `@font-face` y `font-display: swap`: funciona sin internet.
 
 ## 2. Colores por rol
 
-Cada entidad tiene un rol y su color es el mismo en las nueve pantallas. Nunca se escribe un color en `paginas/*.py`: el
+La paleta son **cinco colores**: azul (acento y modelo en foco), naranja (los rivales), gris (la base y el contexto),
+tinta casi negra (el texto y lo observado) y blanco. Los tintes claros y los tres colores de estado no son series.
+
+Cada entidad tiene un rol y su color es el mismo en todas las pantallas. Nunca se escribe un color en `paginas/*.py`: el
 color entra como `ui.traza(rol, forma)`, `ui.ROL[rol]`, `ui.VAR[rol]`, `ui.fuente_svg(rol, paso)` o una clase del CSS.
 
 | Rol (`ui.ROL[…]`) | Qué es en esta app | Token | Hex | Cómo se dibuja |
 |---|---|---|---|---|
-| `modelo` | el modelo en foco: el modelo original, BDL, en las vistas de los diez modelos y en la suya (`D.ROL_MODELO`); la EBM en las vistas de su grupo y en la mitad del Entregable 3 de la comparación (`D.ROL_VISTA_EBM`). La leyenda dice cuál es | `--serie-modelo` | `#2457f0` | sólida cuando es la serie en foco; rayada azul para lo demás de su familia |
-| `rival` | los benchmarks de la parte alta de la tabla: la EBM, LightGBM, XGBoost, Random Forest y el árbol de decisión (en las vistas de la EBM, los modelos de árboles con los que empata y, si aparece, BDL) | `--serie-rival` | `#b8235f` | barras rayadas en rosa; línea rosa |
-| `base` | modelos lineales, k-NN, Naive Bayes y la Entrega 2 | `--serie-base` | `#858585` | barras rayadas en gris; línea gris **a trazos** |
-| `real` | lo observado | `--serie-real` | `#141414` | línea de 2,5 px o puntos |
-| `contexto` | el contexto (el azar, lo que rodea) | `--serie-contexto` | `#c8c8c8` | línea fina o barras; 1,6:1 sobre la tarjeta: siempre con rótulo o tabla |
-| `modelo_tinte` · `rival_tinte` · `base_tinte` | fondo del rayado de cada familia | `--serie-…-tinte` | `#dce5fd` · `#f6dbe6` · `#e3e3e3` | nunca una serie por sí solos; el azul claro es también el fondo de los aciertos de la matriz de confusión |
-| `bien` · `atencion` · `critico` | estados | `--bien` · `--atencion` (`--atencion-texto`) · `--critico` | `#18753a` · `#b26f0b` (`#925b08`) · `#ba2b2e` | solo estados, siempre icono + palabra; nunca una serie |
+| `modelo` | el modelo en foco: el modelo original, BDL, en las vistas de los diez modelos y en la suya (`D.ROL_MODELO`); la EBM en las vistas de su grupo y en la mitad del Entregable 3 de la comparación (`D.ROL_VISTA_EBM`). La leyenda dice cuál es | `--serie-modelo` | `#0071e3` | sólida cuando es la serie en foco; suave (azul claro con contorno) para lo demás de su familia |
+| `rival` | los benchmarks de la parte alta de la tabla: la EBM, LightGBM, XGBoost, Random Forest y el árbol de decisión (en las vistas de la EBM, los modelos de árboles con los que empata y, si aparece, BDL) | `--serie-rival` | `#e8590c` | barras suaves o sólidas en naranja; línea naranja |
+| `base` | modelos lineales, k-NN, Naive Bayes y la Entrega 2 | `--serie-base` | `#86868b` | barras suaves en gris; línea gris **a trazos** |
+| `real` | lo observado | `--serie-real` | `#1d1d1f` | línea de 2,5 px, puntos o barras |
+| `contexto` | el contexto (el azar, lo que rodea) | `--serie-contexto` | `#c7c7cc` | línea fina o barras; 1,7:1 sobre la tarjeta: siempre con rótulo o tabla |
+| `modelo_tinte` · `rival_tinte` · `base_tinte` | fondo de las bandas de cada familia | `--serie-…-tinte` | `#d6e8fb` · `#fde3d3` · `#e8e8ed` | nunca una serie por sí solos; el azul claro es también el fondo de los aciertos de la matriz de confusión |
+| `bien` · `atencion` · `critico` | estados | `--bien` · `--atencion` (`--atencion-texto`) · `--critico` | `#1b7a3a` · `#9a5b00` (`#865000`) · `#c4001d` | solo estados, siempre icono + palabra; nunca una serie |
 
 El orden fijo de la leyenda es `modelo`, `rival`, `base`, `real`, `contexto` (`tokens.SERIES`). `--franja` es el azul al
-9 % (banda de foco o de rango). `--acento` es el mismo azul del modelo en foco: enlaces, foco del teclado, tramo del deslizador.
-Varios rivales o varios modelos de la base en un mismo gráfico comparten color: se distinguen por la forma, por un rótulo
-directo o en una tabla; no hay una paleta de cuatro tonos para categorías sin rol (balanceo, optimizador).
+8 % (banda de foco o de rango). El acento tiene dos pasos: `--acento-relleno #0071e3` para rellenos (botón principal,
+series, foco) y `--acento #0066cc`, un paso más oscuro, para texto y enlaces (5,6:1 sobre blanco). Varios rivales o varios
+modelos de la base en un mismo gráfico comparten color: se distinguen por la forma, por un rótulo directo o en una tabla;
+no hay una paleta de cuatro tonos para categorías sin rol (balanceo, optimizador).
 
-Neutros: página `--fondo #efefef`, tarjeta `--superficie #fafafa`, grupo de píldoras `--superficie-2 #e9e9e9`,
-píldoras y anidados `--blanco #ffffff`, borde `--linea #e3e3e3`, texto `--tinta #141414`, `--tinta-2 #555555`,
-`--tinta-3 #666666` (los grises claros de la referencia, oscurecidos lo justo para 4,5:1), `--tinta-tenue #8a8a8a`
-(solo texto de 24 px o más: 3,3:1), rejilla `#ebebeb`.
+Neutros: página `--fondo #f5f5f7`, tarjeta `--superficie #ffffff`, grupo de píldoras `--superficie-2 #e8e8ed`, borde
+`--linea #e5e5ea` (`--linea-fuerte #d2d2d7`), texto `--tinta #1d1d1f`, `--tinta-2 #424245`, `--tinta-3 #68686d` (4,5:1
+también sobre las píldoras grises), `--tinta-tenue #86868b` (solo texto de 24 px o más), rejilla `#ededf0`.
 
-**Validación** (`validate_palette.js` del método dataviz, superficie `#fafafa`, todos los pares; la corre
-`verificar_estilo.py` si están `node` y la variable `VALIDADOR_PALETA`):
-
-| Conjunto que se ve junto | Daltonismo (peor par, ΔE) | Visión normal (ΔE) | Contraste con la tarjeta |
-|---|---|---|---|
-| modelo en foco + rivales | pasa, 23,7 | pasa, 32,0 | pasa |
-| modelo en foco + base | pasa, 22,0 | pasa, 25,1 | pasa |
-| base + rivales | pasa, **8,9** (deuteranopía) | pasa, 21,0 | pasa |
-| modelo en foco + rivales + base | pasa, 8,9 | pasa, 21,0 | pasa |
-| observado + modelo en foco + contexto | pasa, 33,6 | pasa, 38,5 | aviso: el gris claro, 1,6:1 (pide rótulo o tabla) |
-| modelo en foco + base + observado + rivales | pasa, 8,9 | pasa, 21,0 | pasa |
-
-Los grises «fallan» el piso de croma por diseño (son grises). El par más justo es gris–rosa: de ahí la regla **gris y rosa
-nunca con la misma forma**. Contraste de texto: 32 pares con su mínimo (4,5:1; 3:1 para texto de 24 px o más y marcas); el
-más justo, blanco sobre `--insight-3` (3,02:1, solo texto grande). Los aciertos de la matriz (tinta sobre el azul claro)
-dan 14,6:1 y 5,9:1.
+**Azul y naranja** son el par que mejor se distingue con daltonismo; el gris de la base va además con otra forma (línea a
+trazos, barra suave). Contraste de texto: `verificar_estilo.py` comprueba cada par de texto y fondo con su mínimo (4,5:1;
+3:1 para texto de 24 px o más y marcas). La validación de la paleta con `validate_palette.js` (daltonismo, ΔE) no se ha
+vuelto a correr con estos colores: el verificador la omite y lo dice si no encuentra `node`.
 
 ## 3. Escala
 
-Letra: `--t-xs 12` · `--t-s 14` · `--t-m 16` (texto) · `--t-l 20` · `--t-xl 24` (título de tarjeta) · `--t-2xl 32`
-(título de sección, matriz, cifras que acotan) · `--t-3xl 40–60` (título de pantalla) · `--t-cifra 44` · `--t-hero 52–72`.
-En el teléfono (≤ 600 px): 36, 26, 22, 36 y 46 para los cinco mayores. Pesos: 400 en títulos y cifras (`--peso-titulo`,
-`--peso-cifra`), 500 en pestañas, chips y botones, 600 solo en rótulos pequeños y en el mejor valor de una tabla; nunca 700.
-**Hasta 8 tamaños por pantalla** (el de 12 px se cuela con facilidad: las ayudas de los campos van a 14).
-Radios: 3 (puntos), 10, 16 (anidados), 26 (tarjetas), 28, píldora. Sombras: `--sombra-2` tarjetas, `--sombra-4` chips y
-segmento elegido, `--sombra-3` panel «…» y lista del desplegable. Espaciado en pasos de 8 con medio paso (`--e-1` … `--e-9`).
+Letra: `--t-xs 12` · `--t-s 14` · `--t-m 16` (texto) · `--t-l 20` (título de tarjeta) · `--t-xl 24` · `--t-2xl 32`
+(título de sección, matriz, cifras que acotan) · `--t-3xl 40–56` (título de pantalla) · `--t-cifra 44` · `--t-hero 52–68`.
+Pesos: 600 en títulos y cifras (`--peso-titulo`, `--peso-cifra`), 500 en pestañas, chips y botones, 400 en el texto; nunca
+700. **Hasta 8 tamaños por pantalla** (el de 12 px se cuela con facilidad: las ayudas de los campos van a 14).
+Radios: 3 (puntos), 8, 12 (anidados), 18 (tarjetas), 20, píldora. Sombras: las tarjetas no llevan; `--sombra-4` en el
+segmento elegido, `--sombra-3` en el panel «…», la lista del desplegable y el panel de la guía, `--sombra-flotante` en la
+barra de la guía. Espaciado en pasos de 8 con medio paso (`--e-1` … `--e-9`). Ancho total: 1320 px, de los que 236 son
+del índice lateral.
 
 ## 4. Componentes (`ui.py`)
 
 Estructura de la pantalla
-- `pantalla(hijos)` → `encabezado(titulo, subtitulo, controles, respuesta, pantalla=id)` (o `arriba(cabecera(…), controles,
-  respuesta)`): la pregunta enorme (h1) a la izquierda, el subtítulo que la responde con la cifra y los controles a la
-  derecha, cada uno en su píldora gris.
-- `seccion(titulo, hijos, subtitulo, fuentes, controles, id, intro)`: h2 con el mensaje. `rejilla(hijos, "2-1" | "1-2" |
+- `pantalla(hijos, capitulos=True)` → `encabezado(titulo, subtitulo, controles, respuesta, pantalla=id)` (o
+  `arriba(cabecera(…), controles, respuesta)`): la pregunta (h1) a la izquierda, el subtítulo que la responde con la
+  cifra y los controles a la derecha, cada uno en su píldora gris. Con dos capítulos o más arma el índice lateral
+  (`lateral`) y el pie «Anterior · Siguiente» (§8).
+- `seccion(titulo, hijos, subtitulo, fuentes, controles, id, intro, corto)`: h2 con el mensaje; `corto` es su rótulo en
+  la barra de capítulos (una o dos palabras). `rejilla(hijos, "2-1" | "1-2" |
   "1-1" | "3")`: el tablero de tarjetas (una columna por debajo de 900 px).
 - `tarjeta(cuerpo, titulo=…, subtitulo=…, detalles=…, fuentes=…)` / `bloque(titulo, cuerpo, detalles=…)`: tarjeta (h3) con
   «…» si hay detalles o fuentes. `parrafo`, `nota`, `pie`, `fuentes`, `desplegable`, `destino` / `destinos`.
@@ -111,7 +107,7 @@ Cifras
 - `antes_despues(etiqueta, hoy, plan, cambio, nota, plan_rotulo="Después", hoy_rotulo="Antes")` y `cambios(…)`: dos niveles
   comparados («Entrega 2» → «EBM» pasando los dos rótulos).
 - `chip(texto, tipo)`, `chip_cambio(valor, texto, tono)` (▲/▼), `chip_valor(rotulo, valor)`.
-- `barra_rayas(etiqueta, valor, fraccion, rol)` (una probabilidad, la importancia de una variable), `puntos(cuentas, foco,
+- `barra_rayas(etiqueta, valor, fraccion, rol)` (barra de progreso plana: una probabilidad, la importancia de una variable), `puntos(cuentas, foco,
   rol)`, `tarjeta_insight(valor, titulo, texto)` (una por pantalla como mucho), `aviso(texto, tipo, titulo)`.
 - `matriz(vp, fp, fn, vn, rotulos=None, id=None)`: matriz de confusión de dos por dos. Filas = lo que pasó («Riesgo alto
   real», «Riesgo bajo real»); columnas = lo que se hizo («Contactado», «No contactado»); cada celda con su nombre
@@ -131,7 +127,7 @@ Gráficos y tablas
 
 Controles
 - `segmentado(id, opciones, valor)` (2 a 6 opciones cortas), `casilla`, `control(rotulo, componente, ayuda)` (rótulo en
-  línea), `boton` (el primario es la píldora negra), `boton_redondo`.
+  línea), `boton` (el primario es la píldora azul), `boton_redondo`.
 - `deslizador(id, rotulo, minimo, maximo, paso, valor, marcas, ayuda, persistir, valor_inicial_texto=None,
   updatemode="mouseup")`: el valor se muestra en `<id>-valor`; nace con `valor_inicial_texto` y lo mantiene un callback
   (`drag_value` + `value`). Con `updatemode="drag"` recalcula mientras se arrastra (el simulador).
@@ -157,7 +153,7 @@ Piezas del recorrido (en `app.py` y `assets/estilos.css`, no en las páginas):
 - **Pie «Siguiente»**: `app.py` añade al pie de cada pantalla el enlace a la que sigue en `NAV` (en la última, la vuelta al
   inicio). Las páginas no ponen el suyo.
 - **Clase `pegada`**: una tarjeta de controles con esa clase se queda a la vista bajo la barra mientras se recorre lo que
-  mueve (solo desde 1101 px de ancho y 640 px de alto). La usa el deslizador de Campaña.
+  mueve (solo desde 1101 px de ancho y 640 px de alto, y solo en las pantallas sin capítulos).
 - **Enlaces internos**: `.seccion`, `.tarjeta` y `.grafico` llevan `scroll-margin-top`, así que un enlace a `#id` deja la
   pieza debajo de la barra y no tapada por ella.
 - **Página 404**: `paginas/not_found_404.py` (Dash la busca por ese nombre) lista las pantallas en castellano.
@@ -166,12 +162,12 @@ Piezas del recorrido (en `app.py` y `assets/estilos.css`, no en las páginas):
 
 ## 5. Gráficos
 
-Plantilla `fuga` (se aplica sola con `import ui`): Inter, rótulos de los ejes en `--tinta-3`, rejilla muy clara, sin
+Plantilla `fuga` (se aplica sola con `import ui`): la letra de la app, rótulos de los ejes en `--tinta-3`, rejilla muy clara, sin
 títulos de eje (la unidad con `unidad_eje`), etiqueta flotante en píldora blanca con borde fino, separadores `,.` y el
-menos «−» en el texto ya formateado. Formas por rol con `traza(rol, forma)`: `foco` / `barra` (sólida), `rayada` (rayas
-diagonales sobre el tinte), `linea`, `gruesa` (2,5 px), `trazos`, `punteada`, `escalon`, `escalon_rayado`, `area`,
-`punto`. Sin forma, cada rol trae la suya: `modelo`, `rival` y `contexto` en línea, `base` a trazos, `real` gruesa.
-Ayudas: `barras_foco(rol, categorias, foco)` (una columna sólida, las demás rayadas), `banda_foco`, `etiquetas_columnas`,
+menos «−» en el texto ya formateado. Formas por rol con `traza(rol, forma)`: `foco` / `barra` (sólida), `rayada` (la barra
+«suave»: el color del rol aclarado y con contorno fino; conserva el nombre de cuando llevaba rayas), `linea`, `gruesa`
+(2,5 px), `trazos`, `punteada`, `escalon`, `escalon_rayado` (escalón con relleno claro), `area`, `punto`. Sin forma, cada rol trae la suya: `modelo`, `rival` y `contexto` en línea, `base` a trazos, `real` gruesa.
+Ayudas: `barras_foco(rol, categorias, foco)` (una columna sólida, las demás suaves), `banda_foco`, `etiquetas_columnas`,
 `hover` y `hover_texto` (el texto ya formateado en `customdata`), `linea_cero`, `referencia` (sólida de 1 px), `banda`
 (un intervalo), `franja`, `ancho_barra`, `figura_vacia`, `fuente_svg`.
 
@@ -183,7 +179,7 @@ Métricas y probabilidades entre 0 y 1 (la plantilla trae enteros en el eje y):
 - `ui.pct(x)` recibe una **fracción** (`ui.pct(0.2573)` → «25,7 %»); los números salen de `formato.py`.
 
 Reglas: un solo eje y; leyenda HTML cuando hay dos series o más (un gráfico de un solo rol no la lleva: lo nombra el
-título); **gris y rosa nunca con la misma forma**; el rayado y las bandas salen solo de `ui.py`; referencias sólidas de
+título); **gris y naranja nunca con la misma forma**; las barras suaves y las bandas salen solo de `ui.py`; referencias sólidas de
 1 px, nunca a trazos; la cascada es `go.Bar` con `base`; sin curvas suavizadas; tabla gemela en el «…» de cada gráfico;
 el título de un gráfico dice la conclusión con su cifra.
 
@@ -209,7 +205,7 @@ el título de un gráfico dice la conclusión con su cifra.
                                                tamaños, construcciones prohibidas, cifras a mano en las páginas, paleta
     python verificar_estilo.py --vivo 8061     además, en Edge sin interfaz (Playwright), con la app corriendo en ese puerto
 
-En vivo revisa las nueve pantallas a 1366 y a 400 px: consola sin errores, hasta 8 tamaños de letra y todos de la escala,
+En vivo revisa las pantallas a 1366 y a 400 px: consola sin errores, hasta 8 tamaños de letra y todos de la escala,
 pesos 400, 500 y 600, cada color calculado dentro de la paleta, encabezados sin saltos, como mucho una cifra protagonista
 (`.cifra--hero`) y, si la hay, con exactamente dos `.saldo` dentro, y nada que se salga a 400 px. Termina con código 1 si
 algo falla. La app tiene que estar ya corriendo (`PORT=8061 python app.py`); el verificador no usa los puertos 8000, 8020
@@ -222,10 +218,10 @@ versión mayor esos controles pueden perder el estilo sin dar error. Por eso `re
 
 ## Tres secciones, subnavegación y tablas (Tercer Entregable)
 
-La barra fija de arriba tiene tres secciones (Contexto, EDA, Modelos), como pide la guía. Modelos abre una subnavegación
-(`.subnav`): tres grupos de píldoras con rótulo («Los diez modelos», «El modelo original: BDL» y «La EBM, benchmark
-interpretable»); la vista actual en píldora negra y, para lectores de pantalla, «(vista actual)». Por debajo de 640 px cada
-grupo se desplaza en horizontal. Las vistas del grupo de la EBM llevan, bajo su cabecera, un aviso que dice que es un
+La barra fija de arriba tiene las tres secciones que pide la guía (Contexto, EDA, Modelos) y una cuarta, Conclusiones,
+que cierra la sustentación. Modelos tiene un índice lateral en árbol (`paginas/modelos.py::indice`): las vistas en sus
+grupos («Los diez modelos», «Modelo original: BDL» y «Anexo») y, bajo la vista abierta, sus capítulos; para lectores de
+pantalla, la vista abierta dice «(vista actual)». Las vistas del grupo de la EBM llevan, bajo su cabecera, un aviso que dice que es un
 benchmark y no el modelo original (`paginas/modelos.py::aviso_benchmark`).
 
 La vista «Modelo original» escribe sus fórmulas con `dcc.Markdown(mathjax=True)`: en línea dentro de los párrafos y, las
@@ -242,3 +238,68 @@ filtros, `filter_options={"case": "insensitive"}`: el botón de mayúsculas se o
 
 Las fórmulas van con `dcc.Markdown(..., mathjax=True)`; cada `$$` en su línea. El verificador en vivo ignora lo que hay
 dentro de `mjx-container` (el MathML oculto para lectores de pantalla tiene tamaños propios).
+
+## 8. Orden, índice lateral, capítulos y guía de la sustentación
+
+**El orden es el de la exposición.** La barra superior tiene cuatro secciones, de izquierda a derecha: Contexto, EDA y
+Modelos (las tres que pide la guía) y, al final, Conclusiones (`/conclusiones`), que cierra la sustentación con las
+conclusiones, las limitaciones, la ética, el equipo y la guía. Dentro de cada sección las subsecciones van en el orden en
+que se exponen, y el anexo de la EBM queda fuera del recorrido. Nunca hay que devolverse a una pantalla anterior: lo comprueba
+`tests/test_app.py::test_el_dash_va_en_el_orden_de_la_sustentacion`.
+
+**Lo esencial a la vista** (`ui.detalle` y `ui.plegar`). En cada capítulo queda a la vista solo lo que se dice en la
+exposición y lo que la guía exige ver. El resto no se borra: va plegado en una fila discreta que se abre al pulsarla.
+`ui.detalle(hijos, "rótulo")` pliega unas tarjetas al final de una sección; `ui.plegar(seccion, corto="Datos")` pliega una
+sección entera y la deja en el capítulo de la que acompaña (en Contexto, el diccionario bajo «Datos»; las correcciones y
+la búsqueda con dos fidelidades bajo «Metodología»). Un enlace a algo plegado lo abre y baja hasta él, y al abrirse sus
+gráficos se ajustan. Como el contenido sigue en la página, las comprobaciones de cifras no cambian.
+
+**Índice lateral** (`ui.lateral`). Cada sección tiene un solo índice, a la izquierda, que se queda a la vista al bajar:
+arriba los controles de la pantalla (tarea, modelo) y debajo las subsecciones, en lista vertical y numeradas. La abierta va
+en blanco. En Contexto, EDA y Conclusiones lista los capítulos de la página. En Modelos es un árbol: las vistas por grupo
+(«Los diez modelos» y «Modelo original: BDL») y, colgando de la vista abierta, sus capítulos. Las seis vistas de la EBM son un
+anexo: no están en el índice ni en el recorrido, y se llega a ellas desde Conclusiones › Equipo. Reemplaza las filas de botones apiladas (grupos, vistas y capítulos). Por debajo de
+1100 px el índice pasa arriba y la lista se abre con el botón «Índice», que dice el capítulo abierto.
+
+**Capítulos** (`ui.pantalla` y `assets/capitulos.js`). Una pantalla con dos capítulos o más muestra uno solo a la vez. El
+rótulo de cada uno es el `corto` de su sección (`ui.seccion(…, corto="Datos")`); las secciones seguidas que comparten rótulo
+forman un mismo capítulo (en Contexto, «Datos» reúne la formulación, las tablas y el diccionario). Cada capítulo tiene
+dirección propia (`/eda#la-trampa`); un enlace a un `id` que está dentro de otro capítulo lo abre y baja hasta él. Al pie,
+«Anterior» y «Siguiente» con el nombre del destino, la cuenta («3 de 8») y «Ver todo», que vuelve a la página completa. En
+el último capítulo, «Siguiente» lleva a la pantalla que sigue en el recorrido (`app.RECORRIDO`). Las flechas izquierda y
+derecha pasan de capítulo cuando el foco no está en un control. Sin JavaScript se ve el primer capítulo. El servidor
+entrega todas las secciones: el guion solo decide cuál se ve, así que los callbacks no cambian.
+
+**Guía de la sustentación** (`app.SUSTENTACION`, `app.guia()` y `assets/guia.js`). Las tres partes de la exposición y sus
+paradas, en orden, están en `app.SUSTENTACION` como (nombre, ruta, capítulo). El botón «Sustentación» de la barra superior
+abre una barra flotante, abajo, con la parte, la parada actual, la cuenta y los botones «Anterior» y «Siguiente»; el rótulo
+del centro abre la lista de paradas por parte. Con la guía abierta, **Av Pág** y **Re Pág** (las teclas de un pasador de
+diapositivas) pasan de parada. La guía recuerda en la sesión del navegador que está abierta y en qué parada va; si se
+navega a mano hasta una parada, se pone en ella. En Conclusiones › Equipo, plegado, están las tres partes con sus tiempos y
+dónde se ve cada criterio de la rúbrica. `tests/test_app.py` comprueba que cada parada existe.
+
+### Láminas: cada capítulo, como su diapositiva
+
+La sustentación se hace con las diapositivas, y el dash las acompaña: cada capítulo que se expone muestra lo mismo que su
+diapositiva y nada más. `ui.seccion(titulo, hijos, lamina=[…])` deja a la vista el título (corto, el de la diapositiva) y la
+lámina, y mete el subtítulo, la intro, `hijos` y las fuentes en **una sola fila plegada** («Ver el detalle», o el rótulo de
+`resto=`). Nada se borró: todo lo que pide la guía sigue en la página, a un clic.
+
+Piezas de una lámina (`ui.py`), todas con tamaños de la escala y sin estilos a mano:
+
+- `ui.cifras_lamina([ui.dato(valor, texto, rotulo, foco=)], columnas)`: de dos a cinco fichas con el número grande y una
+  línea debajo; `foco=True` pone una (solo una) en el azul del modelo.
+- `ui.frase(texto)`: una oración en letra grande. `ui.remate(texto, titulo)`: la tarjeta oscura con el mensaje.
+- `ui.pasos_lamina([(rótulo, título, texto)])`: fases o puntos numerados, en fila.
+- `ui.escala_puntos([(rótulo, valor, posición, foco)])`: gráfico de puntos en HTML para cifras muy parecidas (los diez
+  modelos de la tabla de líderes), donde una barra desde cero las dejaría iguales.
+- Un gráfico o una tarjeta ya existentes también pueden ir en la lámina (la escalera del EDA, el veredicto).
+
+Con un capítulo abierto, la cabecera de la pantalla se reduce a una línea, la «ceja» de la diapositiva (la pregunta de la
+pantalla en mayúsculas pequeñas); la conservan completa la portada (`pantalla--portada`, el primer capítulo de Contexto) y
+«Ver todo». Una pantalla sin capítulos la reduce con `clase="pantalla--ceja"` (tabla de líderes y predicción en vivo). En el
+EDA los filtros globales quedan bajo la ceja, en una fila plegada.
+
+Las cifras de una lámina salen de los datos, como todas: ninguna va escrita a mano. Dos pruebas lo cuidan:
+`test_una_lamina_deja_a_la_vista_lo_de_la_diapositiva` y `test_los_capitulos_que_se_exponen_son_laminas` (cada parada de la
+guía con capítulo cae en una lámina).

@@ -546,20 +546,20 @@ def layout(**_):
         ], subtitulo="La campaña contacta primero a los clientes a los que el modelo da mayor puntaje, hasta agotar su capacidad. "
                      "«Riesgo alto» es el cuarto superior del puntaje de propensión del conjunto de datos, no fuga observada; "
                      "«alcanzar» es contactar a un cliente de riesgo alto.",
-            fuentes=[FUENTE_PUNTAJES]),
+            fuentes=[FUENTE_PUNTAJES], corto="En vivo"),
         ui.seccion(f"Los {NUMERO[len(MODELOS)]} modelos con la misma capacidad", [
             ui.rejilla([_modelos(cap), _lectura()], "2-1"),
-        ], fuentes=[FUENTE_PUNTAJES, FUENTE_PRUEBA, D.fuente("resultados/pruebas_clasificacion.csv")]),
+        ], fuentes=[FUENTE_PUNTAJES, FUENTE_PRUEBA, D.fuente("resultados/pruebas_clasificacion.csv")], corto="Los diez modelos"),
         ui.seccion("Quién queda fuera", [
             ui.rejilla([cohortes, _lectura_cohortes()], "2-1"),
         ], subtitulo="Dos modelos con la misma captura pueden dejar fuera a clientes distintos. La edad solo toma tres cohortes en "
-                     "este conjunto de datos."),
+                     "este conjunto de datos.", corto="Quién queda fuera"),
         ui.seccion("Por qué se compara con la misma capacidad y no con un umbral", [
             ui.rejilla([marcar, razon], "2-1"),
             ui.aviso("El proyecto no tiene el costo de cada contacto ni el valor de retener a un cliente, así que aquí no se calcula "
                      "ninguna ganancia en dinero. El informe deja como trabajo futuro incorporar el costo de cada acción de retención "
                      "para fijar el umbral y la capacidad.", None, "Esta pantalla cuenta clientes, no dinero"),
-        ]),
+        ], corto="Capacidad o umbral"),
         ui.pie([ui.nota(f"Todo se calcula en el momento con el puntaje sin recalibrar que cada modelo final dio a los "
                         f"{F.entero(n)} clientes de prueba. Los empates de puntaje se rompen al azar con la semilla del proyecto, "
                         f"como en el informe.")]),

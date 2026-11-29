@@ -14,8 +14,9 @@ Si falta la carpeta datos/, se genera con `python preparar_datos.py` y `python p
 del Entregable 3); lo del modelo original lo añade `python preparar_original.py` (necesita la carpeta ModeloOriginal).
 El sistema de diseño (colores por rol, escala, componentes) está en DISENO.md; lo comprueba verificar_estilo.py.
 
-Tres secciones, como pide la guía del Tercer Entregable: Contexto (/), EDA (/eda) y Modelos (/modelos/<vista>), cada una
-una página de paginas/ (use_pages). Modelos tiene trece vistas en tres grupos: los diez modelos, el modelo original (la
+Las tres secciones que pide la guía del Tercer Entregable, Contexto (/), EDA (/eda) y Modelos (/modelos/<vista>), y una
+cuarta que cierra la sustentación, Conclusiones (/conclusiones); cada una, una página de paginas/ (use_pages), en el
+orden en que se expone. Modelos tiene trece vistas en tres grupos: los diez modelos, el modelo original (la
 subsección que pide la guía, §7.3.3, y su ficha) y la EBM, que fue el «modelo nuevo» del Entregable 3 y ahora es un
 benchmark interpretable. Cada vista es un módulo de secciones/ con su layout() y sus callbacks. Las direcciones de la
 versión de nueve pantallas (/cliente, /comparacion…) redirigen a su vista. De lo que hay en el disco solo se sirven tres
@@ -71,18 +72,20 @@ TITULO = "Fuga de clientes · Laboratorio del modelo"
 DESCRIPCION = ("Un modelo original programado desde cero, Boosting con Desplazamiento Latente (BDL), frente a nueve benchmarks "
                "para predecir el riesgo de fuga de clientes de una fintech, funcionando en vivo.")
 
-# Las tres secciones de la barra: (ruta, id, nombre, pregunta). El nombre va en la barra y en el título del navegador; la
-# pregunta, en el title del enlace.
+# Las secciones de la barra, en el orden de la sustentación: (ruta, id, nombre, pregunta). Las tres que pide la guía
+# (Contexto, EDA y Modelos) y, al final, Conclusiones, que cierra la exposición (conclusiones, límites, ética y equipo). El
+# nombre va en la barra y en el título del navegador; la pregunta, en el title del enlace.
 SECCIONES = [
     ("/", "contexto", "Contexto", "¿Qué problema resolvemos y con qué datos?"),
     ("/eda", "eda", "EDA", "¿Qué muestran los datos de entrenamiento?"),
     ("/modelos", "modelos", "Modelos", "¿Qué modelos hay, cómo predicen y cuál conviene?"),
+    ("/conclusiones", "conclusiones", "Conclusiones", "¿Qué se concluye y qué no se puede afirmar?"),
 ]
 NAV = SECCIONES
 
 # Las vistas de Modelos, en tres grupos: (id, nombre, pregunta, grupo, módulo de secciones/, icono). El orden es el del
 # recorrido de la sustentación: los diez modelos, el modelo original y, al final, la EBM como benchmark interpretable.
-GRUPOS = [("todos", "Los diez modelos"), ("original", "El modelo original: BDL"), ("ebm", "La EBM, benchmark interpretable")]
+GRUPOS = [("todos", "Los diez modelos"), ("original", "Modelo original: BDL"), ("ebm", "Anexo: la EBM")]
 VISTAS = [
     ("lideres", "Tabla de líderes", "¿Cuál es la mejor combinación de cada modelo?", "todos", "lideres", "balanza"),
     ("prediccion", "Predicción en vivo", "¿Qué predice cada modelo para un cliente?", "todos", "prediccion", "equipo"),
@@ -110,14 +113,65 @@ def pregunta(vista: str) -> str:
     return next(p for v, _n, p, *_ in VISTAS if v == vista)
 
 
-# Cada destino del dash como (ruta, icono de pantalla, nombre, pregunta), para ui.destino
+# Cada destino del dash como (ruta, icono de pantalla, nombre, pregunta), para ui.destino. Van en el orden de la exposición:
+# Contexto, EDA, las vistas de los diez modelos y del modelo original y Conclusiones. Las vistas de la EBM son un anexo: no
+# están en el índice ni en el recorrido; se llega a ellas desde Conclusiones › Equipo o por su dirección.
+def _destino_vista(v, n, p):
+    return (ruta_vista(v), {"decide": "modelo", "propuesto": "modelo", "original": "modelo"}.get(v, v), n, p)
+
+
 DESTINOS = ([("/", "inicio", "Contexto", SECCIONES[0][3]), ("/eda", "datos", "EDA", SECCIONES[1][3])]
-            + [(ruta_vista(v), {"decide": "modelo", "propuesto": "modelo", "original": "modelo"}.get(v, v), n, p)
-               for v, n, p, *_ in VISTAS])
-# El recorrido de la sustentación: el pie «Siguiente» de cada vista lleva a la que sigue
-RECORRIDO = [d[0] for d in DESTINOS]
+            + [_destino_vista(v, n, p) for v, n, p, g, *_ in VISTAS if g != "ebm"]
+            + [("/conclusiones", "limites", "Conclusiones", SECCIONES[3][3])]
+            + [_destino_vista(v, n, p) for v, n, p, g, *_ in VISTAS if g == "ebm"])
+ANEXO = [ruta_vista(v) for v, _n, _p, g, *_ in VISTAS if g == "ebm"]
+# El recorrido de la sustentación: el pie «Siguiente» de cada sección o vista lleva a la que sigue (el anexo queda fuera)
+RECORRIDO = [d[0] for d in DESTINOS if d[0] not in ANEXO]
+# La guía de la sustentación (§11 de la guía del curso: 15 minutos sobre el dashboard desplegado). Tres partes, una por
+# integrante, y sus paradas en orden: (nombre, ruta, capítulo). El capítulo es el identificador del rótulo corto de la
+# sección (ui.seccion(…, corto=…)); tests/test_app.py comprueba que cada parada existe. La barra «Sustentación» (guia.js)
+# avanza por ellas con «Siguiente» o con Av Pág, que es la tecla que envía un pasador de diapositivas.
+SUSTENTACION = [
+    ("Parte 1", "Problema, datos y modelos", 5, [
+        ("El resultado en una cifra", "/", "resumen"),
+        ("El problema y la pregunta", "/", "problema"),
+        ("Los datos", "/", "datos"),
+        ("EDA: el objetivo", "/eda", "objetivo"),
+        ("EDA: la trampa", "/eda", "la-trampa"),
+        ("EDA: correlaciones", "/eda", "correlaciones"),
+        ("Tabla de líderes", ruta_vista("lideres"), ""),
+        ("Predicción en vivo", ruta_vista("prediccion"), ""),
+    ]),
+    ("Parte 2", "El modelo original, BDL", 4, [
+        ("La idea", ruta_vista("original"), "idea"),
+        ("La formulación", ruta_vista("original"), "formulacion"),
+        ("El algoritmo", ruta_vista("original"), "algoritmo"),
+        ("La teoría", ruta_vista("original"), "teoria"),
+        ("La novedad", ruta_vista("original"), "novedad"),
+    ]),
+    ("Parte 3", "Validación y conclusiones", 6, [
+        ("El techo del problema", ruta_vista("original"), "techo"),
+        ("Las pruebas de hipótesis", ruta_vista("original"), "pruebas"),
+        ("La robustez", ruta_vista("original"), "robustez"),
+        ("El veredicto", ruta_vista("original"), "veredicto"),
+        ("Conclusiones", "/conclusiones", "conclusiones"),
+        ("Límites y ética", "/conclusiones", "limites-y-etica"),
+    ]),
+]
+
+
+def paradas():
+    """Las paradas de la sustentación en una lista plana: {i, parte, tema, nombre, ruta, capitulo, href}."""
+    plano = []
+    for parte, tema, _minutos, lista in SUSTENTACION:
+        for nombre, ruta, capitulo in lista:
+            plano.append({"i": len(plano), "parte": parte, "tema": tema, "nombre": nombre, "ruta": ruta, "capitulo": capitulo,
+                          "href": ruta + (f"#{capitulo}" if capitulo else "")})
+    return plano
+
+
 # Las direcciones de la versión de nueve pantallas y un atajo a la subsección del modelo original
-REDIRECCIONES = {"/inicio": "/", "/datos": "/eda", "/limites": "/", "/modelos": ruta_vista(VISTA_INICIAL),
+REDIRECCIONES = {"/inicio": "/", "/datos": "/eda", "/limites": "/conclusiones", "/modelos": ruta_vista(VISTA_INICIAL),
                  "/modelo": ruta_vista("decide"), "/cliente": ruta_vista("cliente"), "/campana": ruta_vista("campana"),
                  "/comparacion": ruta_vista("comparacion"), "/robustez": ruta_vista("robustez"),
                  "/errores": ruta_vista("errores"), "/original": ruta_vista("original")}
@@ -199,13 +253,44 @@ def barra_superior():
         dcc.Link([html.Span(ui.icono("equipo"), className="barra__logo"), html.Span(MARCA, className="barra__nombre")],
                  href="/", className="barra__marca", title="Contexto · Laboratorio del modelo"),
         html.Nav(html.Ul(enlaces, className="barra__lista"), className="barra__nav", **{"aria-label": "Secciones"}),
-        html.Div(html.Span([ui.icono("bien", "glifo--s"), html.Span(ESTADO, className="barra__estado-texto")],
-                           className="barra__estado",
-                           title="El modelo original (BDL) y sus benchmarks puntúan y explican cada cliente en el momento · "
-                                 "Machine Learning · Universidad del Norte",
-                           **{"aria-label": ESTADO}),
+        html.Div([html.Span([ui.icono("bien", "glifo--s"), html.Span(ESTADO, className="barra__estado-texto")],
+                            className="barra__estado",
+                            title="El modelo original (BDL) y sus benchmarks puntúan y explican cada cliente en el momento · "
+                                  "Machine Learning · Universidad del Norte",
+                            **{"aria-label": ESTADO}),
+                  html.Button("Sustentación", id="guia-abrir", className="barra__guia", type="button",
+                              title="Guía de la sustentación: recorre las paradas de las tres partes, en orden",
+                              **{"aria-pressed": "false"})],
                  className="barra__derecha"),
     ], className="barra__dentro"), className="barra")
+
+
+def guia():
+    """La guía de la sustentación: una barra flotante, abajo, con la parada actual y los botones «Anterior» y «Siguiente»; el
+    rótulo del centro abre la lista de paradas por parte. Todo viaja en el HTML (cada parada es un dcc.Link) y guia.js solo
+    decide cuál está en pantalla. Empieza oculta: la muestra el botón «Sustentación» de la barra superior."""
+    grupos = []
+    for parte, tema, minutos, _lista in SUSTENTACION:
+        enlaces = [html.Li(dcc.Link([html.Span(str(p["i"] + 1), className="guia__num"), html.Span(p["nombre"])], href=p["href"],
+                                    id=f"guia-parada-{p['i']}", className="guia__parada"))
+                   for p in paradas() if p["parte"] == parte]
+        grupos.append(html.Div([html.P([html.Strong(parte), html.Span(f"{minutos} min", className="guia__minutos")], className="guia__parte"),
+                                html.P(tema, className="guia__tema"), html.Ul(enlaces, className="guia__lista")], className="guia__grupo"))
+    return html.Aside([
+        html.Div(grupos, className="guia__panel", id="guia-panel", hidden=True),
+        html.Div([
+            html.Button(ui.icono("chevron-izquierda"), id="guia-anterior", className="guia__boton", type="button",
+                        title="Parada anterior (Re Pág)", **{"aria-label": "Parada anterior"}),
+            html.Button([html.Span(id="guia-parte", className="guia__parte-actual"), html.Span(id="guia-nombre", className="guia__nombre"),
+                         html.Span(id="guia-cuenta", className="guia__cuenta")], id="guia-indice", className="guia__actual", type="button",
+                        title="Ver todas las paradas", **{"aria-expanded": "false", "aria-controls": "guia-panel"}),
+            html.Button([html.Span("Siguiente"), ui.icono("chevron-derecha")], id="guia-siguiente", type="button",
+                        className="guia__boton guia__boton--siguiente", title="Parada siguiente (Av Pág)"),
+            html.Button(ui.icono("cerrar"), id="guia-cerrar", className="guia__boton", type="button", title="Salir de la guía",
+                        **{"aria-label": "Salir de la guía"}),
+        ], className="guia__barra"),
+    ], className="guia", id="guia", hidden=True,
+        **{"aria-label": "Guía de la sustentación", "data-paradas": json.dumps(paradas(), ensure_ascii=False)})
 
 
 def aviso_datos():
@@ -228,6 +313,7 @@ def esqueleto():
         barra_superior(),
         html.Main([aviso_datos(), dash.page_container, html.Div(id="siguiente", className="pantalla siguiente")],
                   className="contenido", id="contenido"),
+        guia(),
     ], className="app")
 
 
@@ -241,8 +327,9 @@ def siguiente(ruta):
     if actual not in RECORRIDO:
         return None
     i = RECORRIDO.index(actual)
-    destino, pantalla, nombre, pregunta_ = DESTINOS[(i + 1) % len(DESTINOS)]
-    rotulo = f"Siguiente: {nombre}" if i + 1 < len(DESTINOS) else f"Volver a {nombre}"
+    por_ruta = {d[0]: d for d in DESTINOS}
+    destino, pantalla, nombre, pregunta_ = por_ruta[RECORRIDO[(i + 1) % len(RECORRIDO)]]
+    rotulo = f"Siguiente: {nombre}" if i + 1 < len(RECORRIDO) else f"Volver a {nombre}"
     return ui.destinos([ui.destino(destino, pantalla, rotulo, pregunta_)])
 
 

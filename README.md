@@ -62,7 +62,7 @@ repartida por carpetas: `app.py`, `pages/` (aquí `paginas/`), `assets/`, `artif
 | `Entrega2/` | `entrega2_modelo.ipynb`, el cuaderno ejecutado de los modelos base, y su artículo `Entrega2_articulo.pdf` |
 | `Entrega3/` | El entregable final (tabla siguiente) |
 | `InformeFinal/` | El informe final del proyecto (más abajo): las secciones de metodología y de resultados escritas con las guías del curso y el informe que las une |
-| `Dashboard/` | El dashboard predictivo en Plotly Dash (más abajo): Contexto, EDA y Modelos, con los modelos finales en vivo, incluido el modelo original |
+| `Dashboard/` | El dashboard predictivo en Plotly Dash (más abajo): Contexto, EDA, Modelos y Conclusiones, con los modelos finales en vivo, incluido el modelo original |
 | `render.yaml`, `.github/workflows/` | El despliegue del dashboard en Render (Blueprint) y sus pruebas en GitHub Actions |
 | `datos/` | COFINFAD comprimido (`customer_data.zip` y `transactions_data.zip`) y cómo usarlo |
 | `codigo/` | Páginas del Jupyter Book que muestran el código fuente completo |
@@ -127,9 +127,11 @@ Cada carpeta tiene su `README.md` con los archivos y cómo regenerarlos.
 
 ### Dashboard
 
-[`Dashboard/`](Dashboard/) es la app en Plotly Dash sobre la que se hace la sustentación, en línea en <https://fuga-de-clientes-dash.onrender.com>. Tiene tres secciones:
-**Contexto** (problema, pregunta, formulación, datos, pipeline, limitaciones y ética), **EDA** (con filtros globales,
-solo sobre el entrenamiento) y **Modelos**. Modelos tiene trece vistas en tres grupos: los diez modelos (tabla de
+[`Dashboard/`](Dashboard/) es la app en Plotly Dash sobre la que se hace la sustentación, en línea en <https://fuga-de-clientes-dash.onrender.com>. Tiene cuatro secciones,
+en el orden de la sustentación: **Contexto** (resumen, problema, pregunta, formulación, datos y metodología), **EDA** (con
+filtros globales, solo sobre el entrenamiento), **Modelos** y **Conclusiones** (conclusiones, limitaciones y ética, y
+autores). Cada capítulo se abre como una lámina, con el título, unas cifras grandes y un gráfico o una frase; lo demás
+queda a un clic, en «Ver el detalle». Modelos tiene trece vistas en tres grupos: los diez modelos (tabla de
 líderes, predicción en vivo con incertidumbre y explicación local, diagnóstico, interpretabilidad y comparación
 estadística); el modelo original, BDL (su subsección, con la descripción, el pseudocódigo, las proposiciones, las
 diferencias con la literatura, la convergencia, las pruebas de hipótesis, la robustez y el veredicto, y la ficha del

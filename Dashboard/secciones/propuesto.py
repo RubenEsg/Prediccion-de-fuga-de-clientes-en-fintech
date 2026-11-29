@@ -408,7 +408,7 @@ def _seccion_motivacion():
                       subtitulo="Qué es, qué limitación de los métodos existentes atiende y por qué encaja en estos datos.",
                       fuentes=[D.fuente("resultados/clasificacion_prueba.csv"), D.fuente("resultados/costo.csv"),
                                f"artifacts/clasificacion/{RIVAL}/metadata.json", D.fuente("modelos/ebm_clasificacion.json"),
-                               INFORME_MODELO])
+                               INFORME_MODELO], corto="Idea")
 
 
 # --- 2. Formulación ------------------------------------------------------------------------------------------------------
@@ -586,7 +586,7 @@ def _seccion_formulacion():
         ui.rejilla([_tarjeta_perdidas(), _tarjeta_aprendizaje()], "1-1"),
         _tarjeta_regularizacion(),
         _tarjeta_supuestos(),
-    ], subtitulo="La formulación del informe del Entregable 3, con los valores de los dos modelos finales.")
+    ], subtitulo="La formulación del informe del Entregable 3, con los valores de los dos modelos finales.", corto="Formulación")
 
 
 # --- 3. Pseudocódigo -----------------------------------------------------------------------------------------------------
@@ -674,7 +674,7 @@ def _seccion_algoritmo():
         algoritmo,
         ui.rejilla([fidelidad, libreria], "1-1"),
     ], subtitulo="Pseudocódigo formal: entradas, salidas, pasos y criterio de parada.",
-        fuentes=[D.fuente("resultados/fidelidad_resumen.csv"), D.fuente("entrega3/corridas.csv")] + FUENTES_META)
+        fuentes=[D.fuente("resultados/fidelidad_resumen.csv"), D.fuente("entrega3/corridas.csv")] + FUENTES_META, corto="Algoritmo")
 
 
 # --- 4. Sustento teórico -------------------------------------------------------------------------------------------------
@@ -755,7 +755,7 @@ def _seccion_teoria():
     titulo = (f"Por qué el entrenamiento converge: cada paso baja la pérdida si η ≤ 2/c, y aquí η = {_valor(eta)} frente a cotas de "
               f"{ui.num(cota_c, 0)} y {ui.num(cota_r, 0)}")
     return ui.seccion(titulo, [ui.rejilla([propiedad, demostracion], "1-1"), ui.rejilla([constantes, limites], "2-1")],
-                      subtitulo="Sustento teórico: una propiedad del paso de boosting, con sus supuestos y su plausibilidad en estos datos.")
+                      subtitulo="Sustento teórico: una propiedad del paso de boosting, con sus supuestos y su plausibilidad en estos datos.", corto="Teoría")
 
 
 # --- 5. Complejidad ------------------------------------------------------------------------------------------------------
@@ -874,7 +874,7 @@ def _seccion_complejidad():
         ui.rejilla([_grafico_tiempo(), ui.cifras(_fichas_costo())], "2-1"),
         _tarjeta_inferencia(),
     ], subtitulo="La complejidad del entrenamiento y de la inferencia, contrastada con los tiempos medidos en un solo equipo.",
-        fuentes=FUENTES_COSTO + [D.fuente("resultados/sensibilidad_hiperparametros.csv")])
+        fuentes=FUENTES_COSTO + [D.fuente("resultados/sensibilidad_hiperparametros.csv")], corto="Costo")
 
 
 # --- 6. Qué es nuevo y diferencias con la literatura ---------------------------------------------------------------------
@@ -908,7 +908,7 @@ def _seccion_novedad():
         ui.aviso("No se afirma una novedad algorítmica ni una implementación propia del algoritmo: la EBM es la de Lou et al. y se "
                  "entrena con interpret-core.", None, "Lo que no se afirma"),
         _tarjeta_literatura(),
-    ], subtitulo="El párrafo «Qué es nuevo y qué se reutiliza» del informe, y la EBM frente a los métodos afines de cada familia.")
+    ], subtitulo="El párrafo «Qué es nuevo y qué se reutiliza» del informe, y la EBM frente a los métodos afines de cada familia.", corto="Novedad")
 
 
 def _metodo(nombre, familia):
@@ -1040,7 +1040,7 @@ def _seccion_curvas():
     return ui.seccion("Cuántos datos hacen falta y cuándo deja de mejorar la búsqueda", [
         ui.rejilla([_grafico_aprendizaje(), _grafico_convergencia()], "1-1"),
     ], subtitulo="La curva de aprendizaje en la prueba y la curva de convergencia de la búsqueda de hiperparámetros.",
-        fuentes=FUENTES_APRENDIZAJE + [D.fuente(BUSQUEDAS_E2)])
+        fuentes=FUENTES_APRENDIZAJE + [D.fuente(BUSQUEDAS_E2)], corto="Aprendizaje")
 
 
 # --- 8. Pruebas de hipótesis ---------------------------------------------------------------------------------------------
@@ -1166,7 +1166,7 @@ def _seccion_pruebas():
                    subtitulo="Estadístico, p sin corregir, p ajustado por Holm, tamaño del efecto y conclusión de cada contraste.",
                    fuentes=FUENTES_PRUEBAS + FUENTES_PRUEBA),
         protocolo,
-    ], subtitulo=_sub_pruebas(), controles=[control], fuentes=FUENTES_PRUEBAS)
+    ], subtitulo=_sub_pruebas(), controles=[control], fuentes=FUENTES_PRUEBAS, corto="Pruebas")
 
 
 # --- 9. Robustez ---------------------------------------------------------------------------------------------------------
@@ -1221,7 +1221,7 @@ def _seccion_robustez():
     return ui.seccion(titulo, [ui.cifras(fichas, "cifras--3"), ui.nota(D.nota_ece()), destinos],
                       subtitulo="Resumen de los estudios de robustez: semillas, sensibilidad, ablación, fidelidad, calibración y cobertura. "
                                 "El detalle está en «Robustez» y en «Errores».",
-                      fuentes=FUENTES_ROBUSTEZ)
+                      fuentes=FUENTES_ROBUSTEZ, corto="Robustez")
 
 
 # --- 10. Veredicto -------------------------------------------------------------------------------------------------------
@@ -1382,7 +1382,7 @@ def _seccion_veredicto():
                                                                                        ("comparacion", "Comparación estadística"))]),
     ], subtitulo="La regla de superioridad de la guía aplicada a la EBM, como se hizo en el Entregable 3, condición por condición y "
                  "con los valores reales. El veredicto del modelo original, BDL, está en su vista.",
-        fuentes=FUENTES_PRUEBA + FUENTES_PRUEBAS)
+        fuentes=FUENTES_PRUEBA + FUENTES_PRUEBAS, corto="Veredicto")
 
 
 # --- La pantalla ----------------------------------------------------------------------------------------------------------

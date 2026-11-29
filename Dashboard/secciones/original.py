@@ -457,9 +457,13 @@ def _seccion_descripcion(tarea):
                     "con su derivación, su demostración y su prueba unitaria. La de aprendizaje es una variante, para un índice "
                     "compartido con desplazamientos latentes, de una familia ya publicada: el EM con paso de boosting."],
                    None, "Qué cambió respecto al Entregable 3")
-    return ui.seccion(titulo, [ui.rejilla([que, ebm], "2-1"), html.Div(_descripcion_tarea(tarea), id=f"{PRE}-desc", className="rejilla")],
-                      intro=intro, subtitulo="Descripción del modelo y de la limitación de los métodos existentes que atiende.",
-                      fuentes=[_fo("techo.json"), CODIGO, LIBRO_MODELO])
+    frase = ui.frase(f"Sin los productos activos, el puntaje de un cliente cae en uno de {niveles} niveles, separados por un escalón "
+                     f"{escalon}por producto. Un regresor normal trata ese escalón como ruido; BDL lo aprende como una clase que no "
+                     "se observa.")
+    return ui.seccion("BDL aprende el escalón que no se ve", [que, ui.detalle([ebm], "Qué cambió respecto al Entregable 3")],
+                      lamina=[frase, html.Div(_descripcion_tarea(tarea), id=f"{PRE}-desc", className="rejilla")],
+                      intro=intro, subtitulo=f"{titulo}. Descripción del modelo y de la limitación de los métodos existentes que atiende.",
+                      fuentes=[_fo("techo.json"), CODIGO, LIBRO_MODELO], corto="Idea", resto="Qué es BDL, con más detalle")
 
 
 # --- 2. Formulación ------------------------------------------------------------------------------------------------------
@@ -537,11 +541,19 @@ def _seccion_formulacion():
         "Cuando no se cumplen, el modelo no deja de funcionar: el criterio BIC elige una sola clase y BDL se reduce a un boosting de "
         "mínimos cuadrados. Es lo que se espera en los dos conjuntos adicionales de control.",
     ], None, "Supuestos")
-    return ui.seccion("La formulación: un índice aprendido por boosting más un desplazamiento latente", [
+    partes = ui.pasos_lamina([
+        ("F(x)", "El índice", "Lo que explican los predictores: una suma de árboles aprendida con boosting."),
+        ("c(z)", "El desplazamiento", "El escalón de la clase latente z, que no se observa. Cada clase tiene su peso."),
+        ("e", "El error", "Pequeño y con distribución normal: lo que queda dentro de cada nivel."),
+    ])
+    return ui.seccion("Un índice, un desplazamiento y un error", [
         ui.rejilla([modelo, aprendizaje], "1-1"),
-        ui.rejilla([salida, supuestos], "2-1"),
-    ], subtitulo="El modelo estadístico, la regla de aprendizaje y la regla de salida, como en el capítulo del modelo original del "
-                 "libro del proyecto.")
+        salida,
+        ui.detalle([supuestos], "Los supuestos del modelo"),
+    ], lamina=[ui.tarjeta([_ec(EC_MODELO)], clase="tarjeta--formula"), partes],
+        subtitulo="La formulación: un índice aprendido por boosting más un desplazamiento latente. El modelo estadístico, la regla de "
+                  "aprendizaje y la regla de salida, como en el capítulo del modelo original del libro del proyecto.",
+        corto="Formulación", resto="Las fórmulas completas: modelo, aprendizaje y salida")
 
 
 # --- 3. Pseudocódigo -----------------------------------------------------------------------------------------------------
@@ -576,6 +588,32 @@ def _valores_algoritmo(tarea):
                    titulo=f"Hiperparámetros del modelo final de {TAREA[tarea]['que']}", fuentes=[_fo(f"modelo_{tarea}.json")]),
         ui.tarjeta([ui.ficha(resultado)], titulo="Lo que resultó del ajuste", fuentes=[_fo(f"modelo_{tarea}.json")]),
     ], "1-1")
+
+
+def _lamina_algoritmo(tarea):
+    """Las fases del ajuste con lo que resultó en el modelo final de la tarea, como en la diapositiva."""
+    m = _modelo(tarea)
+    if m is None:
+        return []
+    if m.get("K") is None:
+        return [ui.pasos_lamina([("Modo directo", "Aprende de la etiqueta", "El clasificador final no usa la mezcla: el mismo motor de "
+                                  f"árboles minimiza la pérdida logística. Usó {F.entero(m['n_arboles'])} árboles.")])]
+    h = m["hiperparametros"]
+    maximo, por_vuelta = int(h["max_componentes"]), int(h["arboles_por_vuelta"])
+    fases = ui.pasos_lamina([
+        ("Fase 1", "Calentamiento", f"Boosting normal, con una sola clase. Usó {F.entero(m['n_calentamiento'])} árboles."),
+        ("Fase 2", "Mezcla inicial", f"Con los residuos se prueban de una a {CARDINAL.get(maximo, F.entero(maximo))} clases. El criterio "
+                                     f"BIC eligió {CARDINAL.get(int(m['K']), F.entero(m['K']))}."),
+        ("Fase 3", "EM generalizado", f"Paso E, {CARDINAL.get(por_vuelta, F.entero(por_vuelta))} árboles de boosting y paso M. Se repite "
+                                      "hasta que la validación deja de mejorar."),
+    ])
+    return [fases, ui.remate(f"{F.entero(m['n_arboles'])} árboles y {CARDINAL.get(int(m['K']), F.entero(m['K']))} niveles encontrados sin "
+                             "ver la variable que los causa. Todo programado desde cero.", f"El modelo final de {TAREA[tarea]['que']}")]
+
+
+def _algoritmo_tarea(tarea):
+    """Lo que el capítulo del algoritmo cambia con la tarea: la lámina de las fases y, plegados, los valores del modelo final."""
+    return _lamina_algoritmo(tarea) + [ui.detalle([_valores_algoritmo(tarea)], "Los hiperparámetros del modelo final y lo que resultó del ajuste")]
 
 
 def _seccion_algoritmo(tarea):
@@ -632,11 +670,14 @@ def _seccion_algoritmo(tarea):
         ["Reparto interno en ajuste, validación y calibración",
          "Separa los tres usos de los datos: ajustar los árboles, decidir cuándo parar y calibrar la salida conforme."],
     ], compacta=True, num=[False, False])
-    return ui.seccion("El algoritmo: calentamiento, mezcla inicial y un EM cuyo paso M es un paso de boosting", [
+    return ui.seccion("El algoritmo, en tres fases", [
         algoritmo,
-        html.Div(_valores_algoritmo(tarea), id=f"{PRE}-alg"),
-        ui.tarjeta([diseno], titulo="Decisiones de diseño y su justificación", fuentes=[LIBRO_MODELO]),
-    ], subtitulo="Pseudocódigo formal: entradas, salidas, pasos y criterio de parada, con los valores del modelo final.")
+        ui.detalle([ui.tarjeta([diseno], titulo="Decisiones de diseño y su justificación", fuentes=[LIBRO_MODELO])],
+                   "Decisiones de diseño y su justificación"),
+    ], lamina=[html.Div(_algoritmo_tarea(tarea), id=f"{PRE}-alg", className="apilado")],
+        subtitulo="El algoritmo: calentamiento, mezcla inicial y un EM cuyo paso M es un paso de boosting. Pseudocódigo formal: entradas, "
+                  "salidas, pasos y criterio de parada, con los valores del modelo final.",
+        corto="Algoritmo", resto="El pseudocódigo y las decisiones de diseño")
 
 
 # --- 4. Sustento teórico y complejidad -----------------------------------------------------------------------------------
@@ -810,11 +851,20 @@ def _seccion_teoria():
                    "Los tiempos medidos llegan con la estabilidad por semilla y la curva de aprendizaje."),
     ], titulo="Complejidad", subtitulo="Lineal en las filas y en las columnas; la inferencia consulta una tabla por variable.",
         fuentes=[LIBRO_MODELO, _fo("costo.csv")])
-    return ui.seccion("Sustento teórico: cinco proposiciones, cada una con su demostración y su prueba unitaria", [
+    resumen = ui.pasos_lamina([
+        ("Proposición 1", "La verosimilitud nunca baja", "Cada vuelta de EM la deja igual o mayor."),
+        ("Proposición 2", "La pérdida logística no sube", "En modo directo, cada paso de hoja la baja o la deja igual."),
+        ("Proposición 3", "Los conjuntos cumplen su cobertura", "La predicción conforme garantiza el nivel nominal."),
+        ("Proposición 4", "El error cuadrático desperdicia información", "Con escalones, tratarlos como ruido pierde precisión."),
+        ("Proposición 5", "La excedencia es la regla de Bayes", "La probabilidad de superar el umbral sale del propio modelo."),
+    ])
+    return ui.seccion(f"{_mayuscula(CARDINAL[len(props)])} proposiciones, con su prueba", [
         ui.rejilla(props[:2], "1-1"), ui.rejilla(props[2:4], "1-1"), ui.rejilla([props[4], complejidad], "1-1"),
-    ], subtitulo="Lo que se puede afirmar con precisión del algoritmo, la idea de cada demostración (completa en el libro del "
-                 "proyecto) y lo que se observa en los modelos finales.",
-        fuentes=[LIBRO_MODELO, PRUEBAS_UNITARIAS])
+    ], lamina=[resumen, ui.frase("Cada una tiene su demostración en el libro y su prueba unitaria en el código. El costo es lineal en "
+                                 "las filas y en las columnas.")],
+        subtitulo="Sustento teórico: lo que se puede afirmar con precisión del algoritmo, la idea de cada demostración (completa en el "
+                  "libro del proyecto) y lo que se observa en los modelos finales.",
+        fuentes=[LIBRO_MODELO, PRUEBAS_UNITARIAS], corto="Teoría", resto="Las proposiciones, una por una, y la complejidad")
 
 
 # --- 5. Declaración de novedad y diferencias con la literatura -----------------------------------------------------------
@@ -1103,12 +1153,32 @@ def _seccion_novedad():
         "predictores desplaza la respuesta, y para clasificar una respuesta continua dicotomizada. Tiene condiciones: el "
         "desplazamiento debe ser aditivo, no depender de los predictores y ser grande frente al error del índice.",
     ], None, "Los antecedentes más cercanos y las condiciones del mecanismo")
-    return ui.seccion("Qué es propio de BDL: el modelo al que se aplica, su regla de salida y su implementación; la regla de "
-                      "aprendizaje pertenece a una familia ya publicada", [
-        ui.rejilla([no_nuevo, propio], "1-2"), ui.rejilla([reutiliza, no_afirma], "1-1"), cercanos, _tarjeta_afines(),
-        _tarjeta_busqueda(),
-    ], subtitulo="Diferencias respecto a la literatura: la declaración de novedad, los métodos afines y la matriz de la búsqueda.",
-        intro=_declaracion())
+    with open(BDL.__file__, encoding="utf-8") as codigo:
+        lineas = sum(1 for _ in codigo)
+    lo_propio = ui.tarjeta([html.Ul([
+        html.Li("El modelo: un índice por boosting más un desplazamiento latente."),
+        html.Li("El paso M: un solo paso de boosting sobre el puntaje sin el escalón."),
+        html.Li("La salida: probabilidad de excedencia y conjuntos de predicción."),
+        html.Li(f"El código, programado desde cero: {F.entero(lineas)} líneas."),
+    ])], titulo="Lo propio de BDL")
+    ya_existia = ui.tarjeta([html.Ul([
+        html.Li(f"El boosting de gradiente ({_cita_en('friedman2001')})."),
+        html.Li(f"El algoritmo EM ({_cita_en('dempster1977')})."),
+        html.Li(f"La predicción conforme ({_cita_en('vovk2005')})."),
+        html.Li("La familia de EM con paso de boosting, su antecedente directo."),
+    ])], titulo="Lo que ya existía")
+    return ui.seccion("Qué es propio y qué ya existía", [
+        ui.rejilla([no_nuevo, propio], "1-2"),
+        ui.detalle([ui.rejilla([reutiliza, no_afirma], "1-1"), cercanos], "Qué se reutiliza, qué no se afirma y los antecedentes más cercanos"),
+        ui.detalle([_tarjeta_afines()], "BDL frente a los métodos afines"),
+        ui.detalle([_tarjeta_busqueda()], "La matriz de la búsqueda"),
+    ], lamina=[ui.rejilla([lo_propio, ya_existia], "1-1"),
+               ui.frase("BDL es un miembro de la familia de EM con paso de boosting, no su origen: lo propio es el modelo al que se "
+                        "aplica, su regla de salida y su implementación.")],
+        subtitulo="Qué es propio de BDL: el modelo al que se aplica, su regla de salida y su implementación; la regla de aprendizaje "
+                  "pertenece a una familia ya publicada. Diferencias respecto a la literatura: la declaración de novedad, los métodos "
+                  "afines y la matriz de la búsqueda.",
+        intro=_declaracion(), corto="Novedad", resto="La declaración de novedad, los métodos afines y la búsqueda")
 
 
 # --- 6. Convergencia -----------------------------------------------------------------------------------------------------
@@ -1213,14 +1283,17 @@ def _convergencia_tarea(tarea):
         return [ui.aviso(f"El clasificador final aprendió de la etiqueta (modo directo): no hay mezcla ni vueltas de EM. Su pérdida "
                          f"logística de ajuste {'no sube' if m['verificaciones']['perdida_no_sube'] else 'sube'} en ninguna de sus "
                          f"{F.entero(len(m['historial']['perdida']))} rondas (Proposición 2).", None, "Modo directo")]
-    return [ui.rejilla([_grafico_verosimilitud(tarea, m), _grafico_error(tarea, m)], "1-1"), _tarjeta_bic(tarea, m)]
+    return [ui.rejilla([_grafico_verosimilitud(tarea, m), _grafico_error(tarea, m)], "1-1"),
+            ui.detalle([_tarjeta_bic(tarea, m)], "Cómo se eligió el número de clases: el BIC y la regla de parsimonia")]
 
 
 def _seccion_convergencia(tarea):
-    return ui.seccion("La curva de convergencia: la verosimilitud nunca baja y el error cae al separar el escalón",
-                      [html.Div(_convergencia_tarea(tarea), id=f"{PRE}-conv", className="rejilla")],
-                      subtitulo="El historial que guarda el modelo final (historial_): la verosimilitud en cada vuelta de EM, el error "
-                                "de validación y la elección del número de clases.")
+    return ui.seccion("El modelo mejora en cada vuelta", [],
+                      lamina=[html.Div(_convergencia_tarea(tarea), id=f"{PRE}-conv", className="rejilla")],
+                      subtitulo="La curva de convergencia: la verosimilitud nunca baja y el error cae al separar el escalón. El "
+                                "historial que guarda el modelo final (historial_): la verosimilitud en cada vuelta de EM, el error "
+                                "de validación y la elección del número de clases.", corto="Convergencia",
+                      resto="De dónde salen las curvas")
 
 
 # --- 7. Lo que aprendió el índice ----------------------------------------------------------------------------------------
@@ -1292,7 +1365,7 @@ def _seccion_indice(tarea):
     return ui.seccion("Lo que aprendió: con árboles de un corte, el índice se lee variable por variable",
                       [html.Div(_indice_tarea(tarea), id=f"{PRE}-indice", className="rejilla")],
                       subtitulo="Importancia y curvas (formas_) de las variables principales del modelo final. Como en la EBM, cada "
-                                "aporte se lee en su curva; a diferencia de ella, el escalón queda aparte, en la mezcla.")
+                                "aporte se lee en su curva; a diferencia de ella, el escalón queda aparte, en la mezcla.", corto="Convergencia")
 
 
 # --- 8. El techo teórico -------------------------------------------------------------------------------------------------
@@ -1312,10 +1385,29 @@ def _fila_techo(tarea, nombre, col, clave, d, menor_es_mejor):
             F.pct(cierra, 0) if _finito(cierra) else RAYA]
 
 
+def _lamina_techo():
+    """El benchmark, BDL y el límite en la regresión, y la parte de esa distancia que recorre BDL (como en la diapositiva)."""
+    te, r, parte = _techo(), D.veredicto_original("regresion"), _parte_que_cierra("regresion")
+    if te is None or r is None or parte is None:
+        return None
+    c, t, mejor = TAREA["regresion"], D.lideres("regresion").set_index("modelo"), r["mejor_benchmark"]
+    fichas = ui.cifras_lamina([
+        ui.dato(ui.num(t.loc[mejor, c["prueba"]], c["d"]), f"{c['metrica']} en la prueba.", f"{_nombre(mejor)}, el mejor benchmark"),
+        ui.dato(ui.num(t.loc[O, c["prueba"]], c["d"]), f"{c['metrica']} en la prueba.", "BDL, el modelo original", foco=True),
+        ui.dato(ui.num(te["prueba"]["rmse_minimo"], c["d"]), "Lo mejor posible sin la variable excluida.", "Límite teórico"),
+    ], 3)
+    medidor = ui.tarjeta([ui.barra_rayas(f"De {_nombre(mejor)} al límite teórico", F.pct(parte, 0), parte)],
+                         titulo=f"BDL recorre el {F.pct(parte, 0)} de la distancia entre {_nombre(mejor)} y el límite")
+    otra = _parte_que_cierra("clasificacion")
+    frase = [ui.frase(f"En clasificación pasa lo mismo: en la prueba, BDL recorre el {F.pct(otra, 0)} de la distancia al AUC máximo.")] \
+        if otra is not None and otra > 0 else []
+    return [fichas, medidor] + frase
+
+
 def _seccion_techo():
     te = _techo()
     if te is None:
-        return ui.seccion("El techo teórico del problema", [_pendiente("El techo teórico", "techo.json", "lo calcula 04b_techo.py")])
+        return ui.seccion("El techo teórico del problema", [_pendiente("El techo teórico", "techo.json", "lo calcula 04b_techo.py")], corto="Techo")
     filas = [f for f in (_fila_techo("clasificacion", "AUC (mayor es mejor)", "auc_prueba", "auc_maximo", 4, False),
                          _fila_techo("regresion", "RMSE (menor es mejor)", "rmse_prueba", "rmse_minimo", 5, True),
                          _fila_techo("regresion", "MAE (menor es mejor)", "mae_prueba", "mae_minimo", 5, True)) if f is not None]
@@ -1345,10 +1437,11 @@ def _seccion_techo():
         "cálculo: no interviene en el ajuste de ningún modelo.",
         "Eso acota de antemano el tamaño de cualquier mejora, y es la razón por la que el veredicto depende de pruebas pareadas, que "
         "son las que pueden detectar diferencias pequeñas y sistemáticas."], None, "Cómo se calcula y qué implica"))
-    return ui.seccion(f"El techo del problema: sin la variable excluida, en la prueba el AUC no puede pasar de {ui.num(p['auc_maximo'], 4)} ni el RMSE "
-                      f"bajar de {ui.num(p['rmse_minimo'], 5)}", cuerpo,
-                      subtitulo="Lo mejor que puede hacer cualquier modelo que no reciba active_products, en forma cerrada.",
-                      fuentes=[_fo("techo.json"), LIBRO_VALIDACION])
+    return ui.seccion("El margen de mejora era mínimo", cuerpo, lamina=_lamina_techo(),
+                      subtitulo=f"El techo del problema: sin la variable excluida, en la prueba el AUC no puede pasar de "
+                                f"{ui.num(p['auc_maximo'], 4)} ni el RMSE bajar de {ui.num(p['rmse_minimo'], 5)}. Es lo mejor que puede "
+                                "hacer cualquier modelo que no reciba active_products, en forma cerrada.",
+                      fuentes=[_fo("techo.json"), LIBRO_VALIDACION], corto="Techo", resto="El techo en las dos tareas y cómo se calcula")
 
 
 # --- 9. Pruebas de hipótesis ---------------------------------------------------------------------------------------------
@@ -1473,7 +1566,8 @@ def _detalle_mejor(tarea):
                      f"puede rechazar hasta que estén las {CARDINAL[len(REPETICIONES)]} repeticiones de la validación anidada.")
     n_rech = sum(bool(v) for v in rechazos.values())
     return ui.tarjeta([ui.tabla(["Prueba", "Estadístico", "p crudo", "p ajustado (Holm)", "A favor de", "Conclusión"], filas, compacta=True,
-                                num=[False, True, True, True, False, False], ocultar_movil=(1,))] + [ui.nota(n) for n in notas],
+                                num=[False, True, True, True, False, False], ocultar_movil=(1,)),
+                       ui.detalle([ui.nota(n) for n in notas], "Cómo leer la tabla")],
                       titulo=f"Frente al mejor benchmark, {D.en_frase(r['mejor_benchmark'])}: {_rechazan(n_rech, len(rechazos))} la "
                              "igualdad a favor de BDL",
                       subtitulo=f"Hipótesis {c['hipotesis']} del protocolo: el {c['metrica']} del modelo original es "
@@ -1684,11 +1778,12 @@ def _pruebas_tarea(tarea):
     if D.veredicto_original(tarea) is None or D.pruebas_original(tarea) is None:
         return [ui.tarjeta(_descripcion_pruebas(tarea), titulo="Las pruebas del protocolo: hipótesis nula y supuestos", fuentes=[PROTOCOLO]),
                 _pendiente("Las pruebas de hipótesis", "pruebas_hipotesis.csv", "las calcula 04_pruebas_hipotesis.py")]
-    return [_global_pruebas(tarea),
-            ui.tarjeta(_descripcion_pruebas(tarea), titulo="Las cuatro pruebas del protocolo: hipótesis nula y supuestos",
-                       subtitulo="Datos de corte transversal: las pruebas de la columna «datos independientes» de la guía.",
-                       fuentes=[PROTOCOLO, LIBRO_VALIDACION]),
-            _detalle_mejor(tarea), _tabla_benchmarks(tarea)]
+    return [_global_pruebas(tarea), _detalle_mejor(tarea),
+            ui.detalle([_tabla_benchmarks(tarea)], "BDL frente a cada uno de los demás benchmarks"),
+            ui.detalle([ui.tarjeta(_descripcion_pruebas(tarea), titulo="Las cuatro pruebas del protocolo: hipótesis nula y supuestos",
+                                   subtitulo="Datos de corte transversal: las pruebas de la columna «datos independientes» de la guía.",
+                                   fuentes=[PROTOCOLO, LIBRO_VALIDACION])],
+                       "Las cuatro pruebas del protocolo: hipótesis nula y supuestos")]
 
 
 def _seccion_pruebas(tarea):
@@ -1700,12 +1795,17 @@ def _seccion_pruebas(tarea):
         "menos evaluaciones de hiperparámetros que el original. En clasificación, el original recibe además el puntaje continuo de "
         "las filas de entrenamiento: no es una ventaja oculta sino el mecanismo que se evalúa, y la ablación «sin puntaje» mide "
         "cuánto aporta."], None, "Protocolo pre-registrado y equidad de la comparación")
-    return ui.seccion("Las pruebas de hipótesis: el original frente a cada benchmark, con p ajustados y tamaño del efecto",
-                      [html.Div(_pruebas_tarea(tarea), id=f"{PRE}-pruebas", className="rejilla"), _tarjeta_empates(), protocolo],
-                      subtitulo="Prueba global y, después, el modelo original frente a cada uno de los nueve benchmarks con las cuatro "
+    return ui.seccion("Las pruebas de hipótesis frente al mejor benchmark",
+                      [ui.detalle([x], rotulo) for x, rotulo in ((_tarjeta_empates(), "La prueba P4 y los empates de la campaña"),
+                                                                 (protocolo, "Protocolo pre-registrado y equidad de la comparación"))
+                       if x is not None],
+                      lamina=[html.Div(_pruebas_tarea(tarea), id=f"{PRE}-pruebas", className="rejilla")],
+                      resto="Los empates de la campaña, el protocolo y las fuentes",
+                      subtitulo="Las pruebas de hipótesis: el original frente a cada benchmark, con p ajustados y tamaño del efecto. "
+                                "Prueba global y, después, el modelo original frente a cada uno de los nueve benchmarks con las cuatro "
                                 "pruebas del protocolo.",
                       fuentes=[_fo("pruebas_hipotesis.csv"), _fo("veredicto.json")]
-                      + ([_fo("empates_campana.json")] if D.hay_original("empates_campana.json") else []) + [PROTOCOLO])
+                      + ([_fo("empates_campana.json")] if D.hay_original("empates_campana.json") else []) + [PROTOCOLO], corto="Pruebas")
 
 
 # --- 10. Robustez --------------------------------------------------------------------------------------------------------
@@ -2063,32 +2163,83 @@ ESTUDIOS = [
 ]
 
 
+A_LA_VISTA = 4          # los cuatro primeros estudios de ESTUDIOS son los que se exponen: los demás van plegados
+
+
+def _gana_en_sensibilidad(tarea):
+    """(configuraciones en que BDL queda por delante del mejor benchmark, configuraciones probadas) o None. La misma cuenta
+    que la tarjeta de sensibilidad."""
+    t, p, r = D.original_tabla("robustez/sensibilidad.csv"), D.pliegues(tarea), D.veredicto_original(tarea)
+    if t is None or p is None or r is None:
+        return None
+    s = t[t["tarea"] == tarea]
+    if s.empty:
+        return None
+    ref = float(p.loc[[i for i in p.index if str(i).startswith(f"{REPETICIONES[0]}-")], r["mejor_benchmark"]].mean())
+    return int(((s["media"] > ref) if TAREA[tarea]["mayor"] else (s["media"] < ref)).sum()), len(s)
+
+
+def _lamina_robustez():
+    """Donde BDL sí cambia el resultado: el largo de su conjunto de predicción frente al del mejor benchmark, su cobertura y
+    en cuántas configuraciones queda por delante (como en la diapositiva)."""
+    c = V.conformal()["modelos"]
+    if O not in c or "conjunto" not in c[O].get(NIVEL, {}):
+        return None
+    r = D.veredicto_original("regresion")
+    mejor = r["mejor_benchmark"] if r is not None and r["mejor_benchmark"] in c else "xgboost"
+    propio, ancho = c[O][NIVEL]["conjunto"], c[mejor][NIVEL]["ancho"]
+    nivel = F.pct(float(NIVEL), 0)
+    fichas = [ui.dato(f"{F.entero(ancho / propio['largo'])} veces", f"más corto es el conjunto de predicción de BDL que el intervalo de "
+                                                                     f"{_nombre(mejor)}, al {nivel}.", "Incertidumbre", foco=True),
+              ui.dato(F.pct(propio["cobertura_prueba"], 1), f"de la prueba queda dentro de su conjunto de predicción al {nivel}.",
+                      "Cobertura")]
+    gana = _gana_en_sensibilidad("regresion")
+    if gana is not None:
+        fichas.append(ui.dato(f"{F.entero(gana[0])} de {F.entero(gana[1])}", f"configuraciones en que queda por delante de "
+                                                                             f"{_nombre(mejor)}, en regresión.", "Sensibilidad"))
+    barras = ui.tarjeta([html.Div([ui.barra_rayas(_nombre(mejor), ui.num(ancho, 4), 1.0, "base"),
+                                   ui.barra_rayas(_nombre(O), ui.num(propio["largo"], 4), propio["largo"] / ancho)], className="rayas-lista")],
+                        titulo=f"Largo del conjunto de predicción al {nivel}: más corto es más preciso",
+                        subtitulo="Un conjunto más corto dice con más precisión dónde puede estar el puntaje del cliente.")
+    return [ui.cifras_lamina(fichas, len(fichas)), barras]
+
+
 def _seccion_robustez():
-    """Una tarjeta por estudio que ya llegó y, para los que faltan, un solo aviso que dice cuáles son y de dónde saldrán."""
-    cuerpo, medias, faltan = [], [], []
+    """Una tarjeta por estudio que ya llegó y, para los que faltan, un solo aviso que dice cuáles son y de dónde saldrán. A la
+    vista va la lámina (ui.seccion con lamina=); los estudios, plegados: primero los cuatro que se exponen y después los demás."""
+    faltan = []
 
-    def vaciar():
-        """Pone las tarjetas de media anchura que hay en espera, de dos en dos (una sola ocupa todo el ancho)."""
-        for i in range(0, len(medias), 2):
-            par = medias[i:i + 2]
-            cuerpo.append(ui.rejilla(par, "1-1") if len(par) == 2 else par[0])
-        medias.clear()
+    def armar(estudios):
+        cuerpo, medias = [], []
 
-    for nombre, archivo, quien, tarjeta, ancha in ESTUDIOS:
-        try:
-            t = tarjeta()
-        except Exception as error:  # noqa: BLE001  (un archivo con otro esquema no tumba la vista: lo dice en un aviso)
-            t, ancha = ui.aviso(f"{nombre}: {_fo(archivo)} existe, pero no se pudo leer ({type(error).__name__}: {error}). Vuelva a "
-                                "correr preparar_original.py; si persiste, el archivo de la corrección cambió de formato.",
-                                "critico", "Este estudio no se pudo leer"), True
-        if t is None:
-            faltan.append([nombre, _fo(archivo), quien])
-        elif ancha:
-            vaciar()
-            cuerpo.append(t)
-        else:
-            medias.append(t)
-    vaciar()
+        def vaciar():
+            """Pone las tarjetas de media anchura que hay en espera, de dos en dos (una sola ocupa todo el ancho)."""
+            for i in range(0, len(medias), 2):
+                par = medias[i:i + 2]
+                cuerpo.append(ui.rejilla(par, "1-1") if len(par) == 2 else par[0])
+            medias.clear()
+
+        for nombre, archivo, quien, tarjeta, ancha in estudios:
+            try:
+                t = tarjeta()
+            except Exception as error:  # noqa: BLE001  (un archivo con otro esquema no tumba la vista: lo dice en un aviso)
+                t, ancha = ui.aviso(f"{nombre}: {_fo(archivo)} existe, pero no se pudo leer ({type(error).__name__}: {error}). Vuelva a "
+                                    "correr preparar_original.py; si persiste, el archivo de la corrección cambió de formato.",
+                                    "critico", "Este estudio no se pudo leer"), True
+            if t is None:
+                faltan.append([nombre, _fo(archivo), quien])
+            elif ancha:
+                vaciar()
+                cuerpo.append(t)
+            else:
+                medias.append(t)
+        vaciar()
+        return cuerpo
+
+    cuerpo = armar(ESTUDIOS[:A_LA_VISTA])
+    resto = armar(ESTUDIOS[A_LA_VISTA:])
+    if resto:
+        cuerpo.append(ui.detalle(resto, "Más estudios: cambio de distribución, ruido, tamaño de muestra, subgrupos y conjuntos adicionales"))
     if faltan:
         n = len(faltan)
         cuerpo.append(ui.aviso([
@@ -2098,13 +2249,15 @@ def _seccion_robustez():
             ui.tabla(["Estudio pendiente", "Archivo que lo trae", "Lo produce"], faltan, compacta=True, num=[False, False, False]),
         ], "atencion", "Estudios de robustez pendientes"))
     hechos = len(ESTUDIOS) - len(faltan)
-    return ui.seccion(f"Robustez: {_cardinal_m(hechos)} de los {CARDINAL.get(len(ESTUDIOS), F.entero(len(ESTUDIOS)))} "
-                      "estudios del protocolo ya tienen resultados" if faltan else
-                      "Robustez: qué pasa al quitar piezas y al cambiar la semilla, los hiperparámetros, el ruido, la muestra y los datos",
-                      cuerpo,
-                      subtitulo="Resumen de los estudios de robustez del protocolo. Salvo la evaluación en prueba, todo se hace dentro del entrenamiento, "
+    estado = (f"Robustez: {_cardinal_m(hechos)} de los {CARDINAL.get(len(ESTUDIOS), F.entero(len(ESTUDIOS)))} estudios del protocolo "
+              "ya tienen resultados" if faltan else
+              "Robustez: qué pasa al quitar piezas y al cambiar la semilla, los hiperparámetros, el ruido, la muestra y los datos")
+    lamina = _lamina_robustez()
+    return ui.seccion("Donde BDL sí cambia el resultado" if lamina else estado, cuerpo, lamina=lamina,
+                      resto="Los estudios de robustez, uno por uno",
+                      subtitulo=f"{estado}. Resumen de los estudios de robustez del protocolo. Salvo la evaluación en prueba, todo se hace dentro del entrenamiento, "
                                 f"con los pliegues externos de la semilla {REPETICIONES[0]} y los hiperparámetros finales de cada modelo.",
-                      fuentes=[PROTOCOLO, f"{LIBRO}: capítulo 7, «Evaluación ampliada y robustez»"])
+                      fuentes=[PROTOCOLO, f"{LIBRO}: capítulo 7, «Evaluación ampliada y robustez»"], corto="Robustez")
 
 
 # --- 11. Veredicto -------------------------------------------------------------------------------------------------------
@@ -2205,6 +2358,30 @@ def _tarjeta_condiciones():
                       titulo="Las cuatro condiciones de la guía, una por una",
                       subtitulo=f"Definición operativa de superioridad (§6.4), por separado en cada tarea. {mejor}",
                       fuentes=[_fo("veredicto.json"), _fo("condicion4.json"), PROTOCOLO])
+
+
+def _condiciones_cortas():
+    """Las cuatro condiciones en una tabla de una línea por condición, con un chip por tarea (la de la diapositiva)."""
+    nombres = ["Mejor media que el mejor benchmark",
+               f"Al menos {CARDINAL[PRUEBAS_MINIMAS]} de las {CARDINAL[len(PRUEBAS)]} pruebas rechazan a su favor",
+               "Tamaño del efecto no despreciable",
+               f"Gana en {CARDINAL[CONJUNTOS_MINIMOS]} de los {CARDINAL[CONJUNTOS_ADICIONALES]} conjuntos adicionales"]
+    estados = {t: _estado_veredicto(t) for t in TAREAS}
+    filas = []
+    for i, nombre in enumerate(nombres):
+        fila = [f"{F.entero(i + 1)}. {nombre}"]
+        for t in TAREAS:
+            if i == CONDICIONES - 1:
+                estado = D.estado_condicion4(t)
+            elif estados[t] is None:
+                estado = "pendiente"
+            else:
+                estado = "cumple" if estados[t]["cond"][i] else "no cumple"
+            fila.append(_chip_estado(estado))
+        filas.append(fila)
+    total = ["Veredicto"] + ["Pendiente de las pruebas" if estados[t] is None else VEREDICTO_TABLA[estados[t]["palabra"]] for t in TAREAS]
+    return ui.tarjeta([ui.tabla(["Condición de la guía"] + [D.NOMBRE_TAREA[t] for t in TAREAS], filas, total=total, compacta=True,
+                                num=[False] * (len(TAREAS) + 1))], titulo="Las cuatro condiciones, una por una")
 
 
 def _por_que(tarea):
@@ -2449,7 +2626,7 @@ def _seccion_veredicto():
     if not hay:
         return ui.seccion("Veredicto: pendiente de las pruebas de hipótesis", [
             _pendiente("El veredicto", "veredicto.json", "lo calcula 04_pruebas_hipotesis.py"), _tarjeta_condiciones()],
-            subtitulo="El veredicto explícito de superioridad o no superioridad, por tarea, con las cuatro condiciones de la guía.")
+            subtitulo="El veredicto explícito de superioridad o no superioridad, por tarea, con las cuatro condiciones de la guía.", corto="Veredicto")
     partes = [f"{D.VEREDICTO_ORIGINAL[estados[t]['palabra']]} en {TAREA[t]['que']}" for t in hay]
     provisional = any(estados[t]["provisional"] for t in hay)
     valor = " y ".join(f"{F.entero(estados[t]['cumplidas'])} de {F.entero(estados[t]['evaluadas'])}" for t in hay)
@@ -2480,16 +2657,15 @@ def _seccion_veredicto():
     optimo = _tarjeta_optimo()
     if optimo is None:
         optimo = _pendiente("El análisis del predictor óptimo", "optimo.json", "lo calcula 04c_optimo.py")
-    return ui.seccion("Veredicto con la regla de la guía: " + "; ".join(partes) + (" (resultado provisional)" if provisional else ""), [
-        ui.rejilla([insight, _tarjeta_condiciones()], "1-2"),
-        lectura,
-        optimo,
-        ui.destinos([ui.destino(app.ruta_vista(v), v, n, app.pregunta(v)) for v, n in (("comparacion", "Comparación estadística"),
-                                                                                       ("lideres", "Tabla de líderes"))]),
-    ], subtitulo="El veredicto explícito de superioridad o no superioridad, por tarea, con las cuatro condiciones de la guía (§6.4) y "
-                 "los valores reales.",
+    return ui.seccion("Veredicto: " + "; ".join(partes) + (" (resultado provisional)" if provisional else ""), [
+        _tarjeta_condiciones(),
+        *[ui.detalle([x], rotulo) for x, rotulo in ((lectura, "Lo que dice y lo que no dice el veredicto"),
+                                                     (optimo, "¿Podía algún modelo cumplir la segunda condición?")) if x is not None],
+    ], lamina=[ui.rejilla([insight, _condiciones_cortas()], "1-2")], resto="Las condiciones con sus valores y lo que dice el veredicto",
+        subtitulo="Veredicto con la regla de la guía. El veredicto explícito de superioridad o no superioridad, por tarea, con las "
+                  "cuatro condiciones de la guía (§6.4) y los valores reales.",
         fuentes=[_fo("veredicto.json"), _fo("condicion4.json"), _fo("experimentos.csv")]
-        + ([_fo("optimo.json")] if D.hay_original("optimo.json") else []) + [PROTOCOLO])
+        + ([_fo("optimo.json")] if D.hay_original("optimo.json") else []) + [PROTOCOLO], corto="Veredicto")
 
 
 # --- La pantalla ----------------------------------------------------------------------------------------------------------
@@ -2508,7 +2684,7 @@ def layout(tarea=None, **_):
         _seccion_teoria(),
         _seccion_novedad(),
         _seccion_convergencia(inicial),
-        _seccion_indice(inicial),
+        ui.plegar(_seccion_indice(inicial), corto="Convergencia"),
         _seccion_techo(),
         _seccion_pruebas(inicial),
         _seccion_robustez(),
@@ -2521,5 +2697,5 @@ def layout(tarea=None, **_):
 def _por_tarea(tarea):
     """Lo que depende del modelo final de la tarea elegida."""
     tarea = tarea if tarea in TAREA else _tarea_inicial()
-    return (_descripcion_tarea(tarea), _valores_algoritmo(tarea), _convergencia_tarea(tarea), _indice_tarea(tarea),
+    return (_descripcion_tarea(tarea), _algoritmo_tarea(tarea), _convergencia_tarea(tarea), _indice_tarea(tarea),
             _pruebas_tarea(tarea))

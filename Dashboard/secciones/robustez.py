@@ -259,7 +259,7 @@ def _seccion_hipotesis():
     return ui.seccion(_titulo_hipotesis(), [
         ui.cifras(fichas),
         ui.desplegable("Lo que dice el informe de cada hipótesis", [citas, ui.nota(CITA)]),
-    ], subtitulo="La hipótesis, la cifra que la decide y el veredicto que le da el informe final.", fuentes=FUENTES_HIPOTESIS)
+    ], subtitulo="La hipótesis, la cifra que la decide y el veredicto que le da el informe final.", fuentes=FUENTES_HIPOTESIS, corto="Hipótesis")
 
 
 def _subtitulo():
@@ -869,27 +869,27 @@ def layout(**_):
         ui.encabezado(PREGUNTA, _subtitulo(), pantalla=PANTALLA),
         _seccion_hipotesis(),
         ui.seccion(_titulo_ablacion(), [ui.grafico(f"{PRE}-abl", fuentes=FUENTES_ABLACION)], controles=[tarea_abl],
-                   subtitulo="Cada variante cambia un solo componente de la EBM completa y conserva el resto."),
+                   subtitulo="Cada variante cambia un solo componente de la EBM completa y conserva el resto.", corto="Ablación"),
         ui.seccion(_titulo_optimizadores(), [
             ui.rejilla([ui.grafico(f"{PRE}-opt", fuentes=FUENTES_CURVAS), ficha_opt], "1-1"),
         ], controles=[tarea_opt, foco_opt],
-            subtitulo="Los optimizadores no tienen color propio: el que se elige va en foco y los demás, en gris con su nombre."),
+            subtitulo="Los optimizadores no tienen color propio: el que se elige va en foco y los demás, en gris con su nombre.", corto="Optimizadores"),
         ui.seccion(_titulo_sensibilidad(), [
             ui.rejilla([ui.grafico(f"{PRE}-sen", fuentes=FUENTES_SENSIBILIDAD), ui.cifras(_fichas_sensibilidad())], "2-1"),
             ui.aviso("El informe declara exploratorios los estudios de sensibilidad: se añadieron después de ver la prueba.",
                      titulo="Análisis exploratorio"),
         ], controles=[hiper],
             fuentes=[D.fuente("resultados/concordancia_validacion_prueba.csv"), D.fuente("resultados/sensibilidad_hiperparametros.csv"),
-                     D.fuente("resultados/ablacion.csv")]),
+                     D.fuente("resultados/ablacion.csv")], corto="Sensibilidad"),
         ui.seccion(_titulo_calibracion(), [ui.rejilla([_grafico_calibracion(), _fichas_calibracion()], "2-1"), ui.nota(D.nota_ece())],
-                   fuentes=FUENTES_CALIBRACION),
+                   fuentes=FUENTES_CALIBRACION, corto="Calibración"),
         ui.seccion(_titulo_costo(), [
             ui.rejilla([ui.grafico(f"{PRE}-costo", fuentes=FUENTES_COSTO, alto="alto",
                                    leyenda=[(D.NOMBRE_MODELO["ebm"], "modelo", "barra"), ("Modelos de árboles", "rival", "barra"),
                                             ("Lineales, k-NN y Naive Bayes", "base", "rayada")]),
                         ui.cifras(_fichas_costo("clasificacion"), id=f"{PRE}-costo-fichas")], "2-1"),
             _aviso_costo(),
-        ], controles=[medida, tarea_costo], fuentes=FUENTES_COSTO),
+        ], controles=[medida, tarea_costo], fuentes=FUENTES_COSTO, corto="Costo"),
         ui.seccion(_titulo_aprendizaje(), [
             ui.rejilla([ui.grafico(f"{PRE}-apr", fuentes=FUENTES_APRENDIZAJE, nota=_nota_aprendizaje(),
                                    subtitulo="AUC de prueba según el número de clientes con que se entrena cada modelo, con sus "
@@ -897,7 +897,7 @@ def layout(**_):
                                    leyenda=[(D.NOMBRE_MODELO["ebm"], "modelo", "linea"), ("Modelos de árboles", "rival", "linea"),
                                             ("Lineales, k-NN y Naive Bayes", "base", "trazos")]),
                         ui.cifras(_fichas_aprendizaje(tamanos[0]), id=f"{PRE}-apr-fichas")], "2-1"),
-        ], controles=[tamano], fuentes=FUENTES_APRENDIZAJE),
+        ], controles=[tamano], fuentes=FUENTES_APRENDIZAJE, corto="Aprendizaje"),
     ])
 
 

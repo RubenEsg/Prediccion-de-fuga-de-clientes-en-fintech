@@ -1437,10 +1437,9 @@ def layout(tarea=None, modelo=None, fila=None, nivel=None, **_):
     resultados = html.Div([
         html.Div(id=_i("validacion")),
         _tarjeta_prediccion(),
-        html.Div(id=_i("original")),
-        _cargando(cascada),
-        html.Div(id=_i("vecinos")),
-        modelos,
+        ui.detalle([html.Div(id=_i("original")), _cargando(cascada), html.Div(id=_i("vecinos"))],
+                   "Por qué: cómo llega el modelo a esa predicción", id=_i("plegar-porque")),
+        ui.detalle([modelos], "Qué predicen los demás modelos para este cliente", id=_i("plegar-modelos")),
     ], className="resultados")
     laboratorio = html.Div([
         html.Div(_aviso_direccion(avisos), id=_i("aviso")),
@@ -1449,9 +1448,10 @@ def layout(tarea=None, modelo=None, fila=None, nivel=None, **_):
         dcc.Store(id=_i("direccion")),
     ])
     return ui.pantalla([
-        ui.encabezado(app.pregunta(VISTA), _subtitulo(), _controles(tarea, modelo, nivel), respuesta=laboratorio, pantalla=PANTALLA),
-        _seccion_lectura(),
-    ])
+        ui.encabezado(app.pregunta(VISTA), _subtitulo(), _controles(tarea, modelo, nivel), pantalla=PANTALLA),
+        laboratorio,
+        ui.plegar(_seccion_lectura()),
+    ], clase="pantalla--ceja")
 
 
 # --- Callbacks ------------------------------------------------------------------------------------------------------------

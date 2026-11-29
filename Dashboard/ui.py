@@ -18,6 +18,8 @@ XGBoost, Random Forest y el árbol de decisión), «base» (gris: modelos lineal
 (casi negro: lo observado) y «contexto» (gris claro).
 """
 import math
+import re
+import unicodedata
 from decimal import Decimal
 
 import pandas as pd
@@ -44,9 +46,8 @@ MARCADOR = 8             # px: marcadores, siempre con anillo
 ANILLO = 2               # px: anillo de --superficie alrededor de un marcador
 PUNTA_BARRA = 6          # px: punta redondeada de las barras (base cuadrada)
 BARRA_MAX = 24           # px: grosor máximo de una barra (se fija con width en unidades de categoría)
-RAYA = 9                 # px: paso del rayado diagonal de las barras (marker.pattern)
-RAYA_SOLIDEZ = 0.34      # parte del paso que ocupa la raya
-RAYA_LLENADO = 7         # px: paso del rayado vertical bajo un escalón (fillpattern)
+CONTORNO = 1.5           # px: contorno de una barra «suave» (la forma «rayada»: relleno claro y contorno del color)
+SUAVE = 0.26             # opacidad del relleno de una barra «suave»: el color del rol aclarado sobre la tarjeta
 MARGEN_ETIQUETAS = 56    # px: margen derecho cuando hay valores en la punta de barras horizontales
 
 GRAF_CONFIG = {"displayModeBar": False, "responsive": True, "scrollZoom": False}
@@ -158,9 +159,10 @@ def tinte(rol):
     return ROL[_rol_tinte(rol)]
 
 
-def _rayado(rol, forma="/"):
-    """marker.pattern del rayado de un rol: rayas del color del rol sobre su tinte. forma "" = barra sólida (la de foco)."""
-    return {"shape": forma, "fgcolor": _color(rol), "bgcolor": tinte(rol), "size": RAYA, "solidity": RAYA_SOLIDEZ, "fillmode": "replace"}
+def _suave(rol):
+    """marker de la barra «suave» de un rol (la forma «rayada» de las versiones anteriores): relleno plano del color del rol
+    aclarado y contorno fino del mismo color. Se distingue de la sólida por la claridad y por la forma, sin tramas."""
+    return {"color": alfa(_color(rol), SUAVE), "line": {"color": _color(rol), "width": CONTORNO}}
 
 
 def _color(rol):
@@ -177,26 +179,23 @@ def _marcador(c):
 def traza(rol, forma=None, *, escalon=False, marcadores=None, ancho=None):
     """Estilo de una traza según su rol y su forma, para mezclar en go.Bar / go.Scatter con **:
     go.Bar(x=…, y=…, **ui.traza("modelo", "barra", ancho=0.34)) · go.Scatter(x=…, y=…, **ui.traza("real")).
-    Roles de serie: modelo, rival, base, real, contexto. Formas: barra o foco (sólida: la serie en foco), rayada (rayas
-    diagonales del color sobre su tinte: las demás de la familia, los rivales y la base), linea, gruesa (2,5 px), trazos,
-    punteada, escalon, escalon_rayado (escalón «hv» con relleno de rayas verticales claras, como «Retention» de la
-    referencia), area, punto. Sin forma, la del rol: modelo, rival y contexto en línea, base a trazos, real gruesa.
+    Roles de serie: modelo, rival, base, real, contexto. Formas: barra o foco (sólida: la serie en foco), rayada (la barra
+    «suave»: relleno plano con el tinte y contorno del color; las demás de la familia, los rivales y la base; conserva el
+    nombre de cuando llevaba rayas), linea, gruesa (2,5 px), trazos, punteada, escalon, escalon_rayado (escalón «hv» con
+    relleno claro), area, punto. Sin forma, la del rol: modelo, rival y contexto en línea, base a trazos, real gruesa.
     Los marcadores (8 px con anillo) solo si se piden."""
     c = _color(rol)
     forma = forma or _FORMA.get(rol, "linea")
     if forma not in FORMAS:
         raise ValueError(f"forma desconocida: {forma!r}")
     if forma in ("barra", "foco", "rayada"):
-        d = {"marker": {"color": c, "line": {"width": 0}}}
-        if forma == "rayada":
-            d["marker"]["pattern"] = _rayado(rol)
+        d = {"marker": _suave(rol) if forma == "rayada" else {"color": c, "line": {"width": 0}}}
         if ancho is not None:
             d["width"] = ancho
         return d
     if forma == "escalon_rayado":
         return {"mode": "lines", "line": {"color": c, "width": ANCHO_REAL, "shape": "hv"}, "fill": "tozeroy",
-                "fillcolor": alfa(c, LAVADO / 2),
-                "fillpattern": {"shape": "|", "fgcolor": alfa(c, 0.3), "size": RAYA_LLENADO, "solidity": 0.22, "fillmode": "overlay"}}
+                "fillcolor": alfa(c, LAVADO)}
     if forma == "punto":
         return {"mode": "markers", "marker": _marcador(c)}
     linea = {"color": c, "width": ANCHO_REAL if forma == "gruesa" else ANCHO_LINEA,
@@ -336,10 +335,11 @@ def franja(fig, x0, x1):
 
 
 def barras_foco(rol, categorias, foco=None, ancho=None):
-    """Barras de una serie con una columna en foco (sólida) y las demás rayadas, como «Payments» de la referencia:
-    go.Bar(x=cats, y=vals, **ui.barras_foco("modelo", cats, foco="EBM")). Sin foco, todas rayadas."""
-    formas = ["" if (foco is not None and c == foco) else "/" for c in categorias]
-    d = {"marker": {"color": _color(rol), "line": {"width": 0}, "pattern": dict(_rayado(rol), shape=formas)}}
+    """Barras de una serie con una columna en foco (sólida) y las demás suaves (tinte y contorno):
+    go.Bar(x=cats, y=vals, **ui.barras_foco("modelo", cats, foco="EBM")). Sin foco, todas suaves."""
+    en_foco = [foco is not None and c == foco for c in categorias]
+    d = {"marker": {"color": [_color(rol) if f else alfa(_color(rol), SUAVE) for f in en_foco],
+                    "line": {"color": _color(rol), "width": [0 if f else CONTORNO for f in en_foco]}}}
     if ancho is not None:
         d["width"] = ancho
     return d
@@ -416,9 +416,131 @@ def cuadro(pantalla, icono=None, clase=""):
 
 
 # --- Estructura de la pantalla ----------------------------------------------------------------------------------------
-def pantalla(hijos, clase=""):
-    """El contenedor de una pantalla: cabecera (o el grupo de arriba) y sus secciones, con 48 px entre ellas."""
-    return html.Div(_lista(hijos), className=_clases("pantalla", clase))
+def _texto_plano(x):
+    """El texto de un título, sea una cadena o un componente (o una lista de ellos)."""
+    if x is None:
+        return ""
+    if isinstance(x, (str, int, float)):
+        return str(x)
+    if isinstance(x, (list, tuple)):
+        return "".join(_texto_plano(h) for h in x)
+    return _texto_plano(getattr(x, "children", None))
+
+
+def _slug(texto):
+    """Identificador de un capítulo para la dirección (#los-datos): minúsculas, sin tildes y con guiones."""
+    plano = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", plano).strip("-") or "capitulo"
+
+
+_SUELTAS = {"a", "al", "con", "de", "del", "el", "en", "la", "las", "los", "o", "para", "por", "que", "se", "su", "un", "una", "y"}
+
+
+def _corto_de(titulo):
+    """Rótulo corto de una sección cuando no se da: lo que va antes de los dos puntos o las tres primeras palabras."""
+    t = " ".join(_texto_plano(titulo).split())
+    cabeza = t.split(":")[0].strip() if ":" in t else t
+    if len(cabeza) > 28:
+        palabras = cabeza.split()[:3]
+        while len(palabras) > 1 and palabras[-1].lower().strip(",;.") in _SUELTAS:
+            palabras.pop()                               # «Ética, limitaciones y» → «Ética, limitaciones»
+        cabeza = " ".join(palabras)
+    return cabeza.rstrip(" ,;.") or "Sección"
+
+
+def _es_seccion(h):
+    return isinstance(h, html.Section) and "seccion" in (getattr(h, "className", "") or "").split()
+
+
+def pantalla(hijos, clase="", capitulos=True):
+    """El contenedor de una pantalla: cabecera (o el grupo de arriba) y sus secciones.
+
+    Con dos capítulos o más, la pantalla se muestra por capítulos: un índice lateral numerado con el rótulo corto de cada
+    sección (ui.seccion(…, corto=…)) y un solo capítulo a la vista, en lugar de una página larga. Las secciones seguidas
+    que comparten rótulo forman un mismo capítulo. El índice y el pie «Anterior · Siguiente» son enlaces a #capítulo;
+    assets/capitulos.js muestra el capítulo de la dirección, y «Ver todo» vuelve a la página completa. Sin JavaScript se
+    ve el primer capítulo. `capitulos=False` deja la página larga."""
+    hijos = _lista(hijos)
+    secciones = [h for h in hijos if _es_seccion(h)]
+    rotulos = [getattr(s, "data-corto", None) or f"Parte {i + 1}" for i, s in enumerate(secciones)]
+    if not capitulos or len(set(rotulos)) < 2:
+        return html.Div(hijos, className=_clases("pantalla", clase))
+    # Secciones seguidas con el mismo rótulo corto forman un solo capítulo (p. ej. «Datos»: formulación, tablas y diccionario)
+    vistos, enlaces, slug, anterior = set(), [], None, None
+    for s, corto in zip(secciones, rotulos):
+        if corto != anterior:
+            slug = base = _slug(corto)
+            n = 2
+            while slug in vistos:
+                slug, n = f"{base}-{n}", n + 1
+            vistos.add(slug)
+            enlaces.append(html.Li(html.A([html.Span(str(len(enlaces) + 1), className="capitulos__num", **{"aria-hidden": "true"}),
+                                           html.Span(corto, className="capitulos__rotulo")],
+                                          href=f"#{slug}", className="capitulos__enlace", **{"data-capitulo": slug, "data-corto": corto})))
+            anterior = corto
+        setattr(s, "data-capitulo", slug)
+        if len(enlaces) == 1:
+            setattr(s, "data-inicial", "1")
+    # Los controles de la cabecera (tarea, modelo) pasan al índice lateral, que es lo que se queda a la vista
+    controles = None
+    for h in hijos:
+        if "pantalla__arriba" in (getattr(h, "className", "") or "").split():
+            fila = _lista(getattr(_lista(h.children)[0], "children", None))
+            if len(fila) > 1 and "controles" in (getattr(fila[-1], "className", "") or "").split():
+                controles = fila.pop()
+                _lista(h.children)[0].children = fila
+            break
+    barra = lateral([html.P("En esta sección", className="lateral__grupo"), html.Ol(enlaces, className="capitulos__lista")],
+                    controles, "Capítulos de esta sección", clase="capitulos")
+
+    def _paso(texto, lado, icono):
+        rotulo = html.Span([html.Span(texto, className="capitulos__paso-texto"), html.Span(className="capitulos__paso-destino")],
+                           className="capitulos__paso-rotulo")
+        return html.A([_glifo(icono), rotulo] if lado == "anterior" else [rotulo, _glifo(icono)], href="#",
+                      className=f"capitulos__paso capitulos__paso--{lado}")
+
+    centro = html.Span([html.Span(f"1 de {len(enlaces)}", className="capitulos__cuenta"),
+                        html.A("Ver todo", href="#todo", className="capitulos__todo",
+                               title="Mostrar todos los capítulos en una sola página")], className="capitulos__centro")
+    pasos = html.Div([_paso("Anterior", "anterior", "chevron-izquierda"), centro,
+                      _paso("Siguiente", "siguiente", "chevron-derecha")], className="capitulos__pie")
+    primero, ultimo = hijos.index(secciones[0]), hijos.index(secciones[-1])
+    hijos = hijos[:primero] + [barra] + hijos[primero:ultimo + 1] + [pasos] + hijos[ultimo + 1:]
+    return html.Div(hijos, className=_clases("pantalla", "pantalla--capitulos", "pantalla--indice", clase))
+
+
+def lateral(cuerpo, controles=None, etiqueta="Índice", clase=""):
+    """Índice lateral de una sección: una columna a la izquierda que se queda a la vista, con los controles de la pantalla
+    (tarea, modelo) arriba y, debajo, la lista de subsecciones en orden. En pantallas angostas pasa arriba y la lista se
+    abre con el botón «Índice» (lo atiende capitulos.js). ui.pantalla lo arma con los capítulos; paginas/modelos.py, con
+    las vistas de Modelos y, dentro de la vista abierta, sus capítulos."""
+    boton = html.Button([html.Span("Índice", className="lateral__boton-rotulo"), html.Span(className="lateral__actual"),
+                         _glifo("chevron-abajo", "glifo--s")], type="button", className="lateral__boton", **{"aria-expanded": "false"})
+    return html.Nav(html.Div(([controles] if controles is not None else []) + [boton, html.Div(_lista(cuerpo), className="lateral__dentro")],
+                             className="lateral__pegado"), className=_clases("lateral", clase), **{"aria-label": etiqueta})
+
+
+def detalle(hijos, resumen="Más detalle", id=None):
+    """Lo que no hace falta decir en la exposición, plegado al final de una sección: una fila discreta que se abre si
+    alguien lo pide. A la vista queda solo lo esencial. ui.detalle([tarjeta_a, tarjeta_b], "Los objetivos del proyecto")."""
+    return html.Details([html.Summary([_glifo("chevron-derecha", "desplegable__chevron glifo--s"), html.Span(resumen)],
+                                      className="plegada__resumen"),
+                         html.Div(_lista(hijos), className="plegada__cuerpo")], className="plegada", **_kw(id=id))
+
+
+def plegar(seccion_, corto=None):
+    """Convierte una sección ya armada (ui.seccion) en una fila plegada: solo se ve su título, y el cuerpo se abre al
+    pulsarlo. `corto` la pone en el capítulo de la sección que la precede (sin él conserva el suyo). Sirve para lo que la
+    guía pide tener pero no se va a decir: ui.plegar(_seccion_diccionario(), corto="Datos")."""
+    cab, *resto = _lista(seccion_.children)
+    titulo, *sub = _lista(cab.children)
+    resumen = html.Summary([_glifo("chevron-derecha", "desplegable__chevron glifo--s"),
+                            html.H2(titulo.children, className="plegada__titulo")], className="plegada__resumen")
+    seccion_.children = [html.Details([resumen, html.Div(sub + resto, className="plegada__cuerpo")], className="plegada")]
+    seccion_.className = "seccion seccion--plegada"
+    if corto:
+        setattr(seccion_, "data-corto", corto)
+    return seccion_
 
 
 def arriba(cabecera_, controles=None, respuesta=None):
@@ -455,10 +577,25 @@ def fila_controles(hijos):
     return html.Div(_lista(hijos), className="controles")
 
 
-def seccion(titulo, hijos, subtitulo=None, fuentes=None, controles=None, id=None, intro=None):
+def seccion(titulo, hijos, subtitulo=None, fuentes=None, controles=None, id=None, intro=None, corto=None, lamina=None,
+            resto="Ver el detalle"):
     """Sección: h2 con el mensaje → subtítulo debajo → intro → fila de controles (lo que cambia esa parte) → cuerpo (24 px)
-    → un pie de fuentes. `fuentes` es una lista de rutas o un componente."""
+    → un pie de fuentes. `fuentes` es una lista de rutas o un componente. `corto` es su rótulo en la barra de capítulos de
+    la pantalla (dos o tres palabras); sin él, lo que el título trae antes de los dos puntos.
+
+    Con `lamina` la sección se arma como una diapositiva: el título, los controles y la lámina (cifras grandes con
+    ui.cifras_lamina, un gráfico, una frase con ui.frase o ui.remate) quedan a la vista, y todo lo demás (subtítulo, intro,
+    `hijos` y fuentes) va en una sola fila plegada, cuyo rótulo es `resto`."""
     cab = [html.H2(titulo, className="seccion__titulo")]
+    if lamina is not None:
+        plegado = ([html.P(subtitulo, className="seccion__sub")] if subtitulo is not None else []) \
+            + ([html.P(intro, className="seccion__intro")] if intro is not None else []) + _lista(hijos)
+        if fuentes:
+            plegado.append(globals()["fuentes"](fuentes) if isinstance(fuentes, (list, tuple, str)) else fuentes)
+        partes = [html.Div(cab, className="seccion__cab")] + ([fila_controles(controles)] if controles is not None else []) + _lista(lamina)
+        if plegado:
+            partes.append(detalle(plegado, resto))
+        return html.Section(partes, className="seccion seccion--lamina", **_kw(id=id), **{"data-corto": corto or _corto_de(titulo)})
     if subtitulo is not None:
         cab.append(html.P(subtitulo, className="seccion__sub"))
     partes = [html.Div(cab, className="seccion__cab")]
@@ -469,7 +606,7 @@ def seccion(titulo, hijos, subtitulo=None, fuentes=None, controles=None, id=None
     partes += _lista(hijos)
     if fuentes:
         partes.append(globals()["fuentes"](fuentes) if isinstance(fuentes, (list, tuple, str)) else fuentes)
-    return html.Section(partes, className="seccion", **_kw(id=id))
+    return html.Section(partes, className="seccion", **_kw(id=id), **{"data-corto": corto or _corto_de(titulo)})
 
 
 def mas(detalles=None, fuentes_=None, titulo="Ver los datos", id=None, clase=""):
@@ -528,6 +665,50 @@ def icono_cambio(v):
 def cifras(fichas, clase="", id=None):
     """Fila de fichas (auto-fit, mínimo 230 px por ficha). Con clase «cifras--3», tres columnas fijas."""
     return html.Div(_lista(fichas), className=_clases("cifras", clase), **_kw(id=id))
+
+
+def cifras_lamina(fichas, columnas=None, id=None):
+    """La fila de cifras de una lámina: como en la diapositiva, pocas fichas con el número grande y una línea debajo.
+    `columnas` (2 a 5) fija cuántas van por fila en escritorio; sin él se reparten solas."""
+    return html.Div(_lista(fichas), className=_clases("cifras", "cifras--lamina", columnas and f"cifras--{columnas}"), **_kw(id=id))
+
+
+def dato(valor, texto, rotulo=None, unidad=None, foco=False, id=None):
+    """Ficha de una lámina: rótulo corto (opcional) → el valor en grande → una línea que dice qué es. `valor` llega ya
+    formateado. `foco=True` lo pone en el azul del modelo en foco (como mucho una ficha por lámina)."""
+    return cifra(rotulo or "", valor, unidad, nota=texto, clase=_clases("cifra--dato", foco and "cifra--foco", not rotulo and "cifra--sin-rotulo"),
+                 id=id)
+
+
+def frase(texto, id=None):
+    """La frase de una lámina: una sola oración, en letra grande, que dice lo que hay que recordar."""
+    return html.P(texto, className="frase", **_kw(id=id))
+
+
+def remate(texto, titulo=None, id=None):
+    """La tarjeta oscura que cierra una lámina: el mensaje de la diapositiva (un título corto y una oración)."""
+    return html.Div(([html.H3(titulo, className="remate__titulo")] if titulo else []) + [html.P(texto, className="remate__texto")],
+                    className="remate", **_kw(id=id))
+
+
+def pasos_lamina(pasos, id=None):
+    """Pasos o puntos numerados de una lámina, en fila: (rótulo, título, texto). Como las fases de una diapositiva."""
+    return html.Ol([html.Li([html.Span(r, className="pasos__rotulo"), html.Strong(t, className="pasos__titulo"),
+                             html.Span(x, className="pasos__texto")], className="pasos__paso") for r, t, x in pasos],
+                   className="pasos", **_kw(id=id))
+
+
+def escala_puntos(filas, id=None):
+    """Gráfico de puntos en HTML para cifras muy parecidas (una barra desde cero las dejaría iguales): una fila por
+    elemento con su rótulo, un punto sobre una pista y el valor escrito. `filas` = (rótulo, valor ya formateado, posición
+    de 0 a 1 sobre la pista, ¿es el foco?). El foco va en el azul del modelo y los demás en gris; el orden lo trae la lista."""
+    def fila(rotulo, valor, p, foco):
+        p = max(0.0, min(1.0, float(p)))
+        return html.Li([html.Span(rotulo, className="escala__rotulo"),
+                        html.Span(html.Span(className="escala__punto", style={"--p": f"{p * 100:.1f}%"}), className="escala__pista",
+                                  **{"aria-hidden": "true"}),
+                        html.Span(valor, className="escala__valor")], className=_clases("escala__fila", foco and "escala__fila--foco"))
+    return html.Ol([fila(*f) for f in filas], className="escala", **_kw(id=id))
 
 
 def cifra(etiqueta, valor, unidad=None, variacion=None, tono=None, nota=None, *, flecha=None, chip=None, tenue=False, mini=False,

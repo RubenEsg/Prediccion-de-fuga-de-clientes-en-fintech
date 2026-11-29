@@ -1124,34 +1124,34 @@ def layout(tarea=None, **_):
     diez, diez_sub = _diez(inicial)
     k = _cardinal(int(D.json(CD_JSON)[inicial]["modelos"]))
     return ui.pantalla([
-        ui.encabezado(app.pregunta(VISTA), html.Span(_respuesta(inicial), id=f"{PRE}-respuesta"), [control_tarea], [a_la_ficha],
-                      pantalla=PANTALLA),
-        ui.seccion("El veredicto del modelo original, condición por condición", _veredicto(),
-                   subtitulo="La regla de superioridad de la guía (§6.4), en las dos tareas, con lo que dicen los archivos de la "
-                             "corrección. No cambia con el control de tarea.",
-                   fuentes=[D.fuente_original("veredicto.json"), D.fuente_original("condicion4.json")]),
+        ui.encabezado(app.pregunta(VISTA), html.Span(_respuesta(inicial), id=f"{PRE}-respuesta"), [control_tarea], pantalla=PANTALLA),
         ui.seccion(f"Los {k} modelos a la vez: Friedman y Nemenyi", [html.Div(diez, id=f"{PRE}-todos", className="rejilla")],
-                   subtitulo=html.Span(diez_sub, id=f"{PRE}-s0-sub")),
+                   subtitulo=html.Span(diez_sub, id=f"{PRE}-s0-sub"), corto="Friedman y Nemenyi"),
         ui.seccion("El modelo original frente a cada benchmark", [html.Div(_frente(inicial), id=f"{PRE}-frente", className="rejilla")],
                    subtitulo="Las cuatro pruebas del protocolo pre-registrado (P1 a P4), con p crudos, p ajustados por Holm y tamaños "
                              "del efecto: primero frente al mejor benchmark, que es el que decide la regla, y después frente a todos.",
-                   fuentes=[D.fuente_original("veredicto.json"), D.fuente_original("pruebas_hipotesis.csv")]),
-        ui.seccion("El desempeño de cada modelo en la prueba", [
+                   fuentes=[D.fuente_original("veredicto.json"), D.fuente_original("pruebas_hipotesis.csv")], corto="BDL y cada benchmark"),
+        ui.plegar(ui.seccion("El veredicto del modelo original, condición por condición", _veredicto(),
+                   subtitulo="La regla de superioridad de la guía (§6.4), en las dos tareas, con lo que dicen los archivos de la "
+                             "corrección. No cambia con el control de tarea.",
+                   fuentes=[D.fuente_original("veredicto.json"), D.fuente_original("condicion4.json")]), corto="BDL y cada benchmark"),
+        ui.plegar(ui.seccion("El desempeño de cada modelo en la prueba", [
             ui.rejilla([
                 ui.grafico(f"{PRE}-des", fuentes=FUENTES_DIEZ, alto="alto"),
                 ui.tarjeta([html.Div(id=f"{PRE}-acota", className="resultados")], titulo=html.Span(id=f"{PRE}-acota-titulo"),
                            fuentes=FUENTES_DIEZ + [D.fuente_original("veredicto.json")]),
             ], "2-1"),
-        ], subtitulo=html.Span(id=f"{PRE}-s1-sub")),
-        ui.seccion("Los pliegues de la validación anidada", [
+        ], subtitulo=html.Span(id=f"{PRE}-s1-sub")), corto="BDL y cada benchmark"),
+        ui.plegar(ui.seccion("Los pliegues de la validación anidada", [
             ui.grafico(f"{PRE}-pli", fuentes=FUENTES_PLIEGUES),
-        ], subtitulo="Lo que obtuvo cada modelo dentro del entrenamiento, antes de tocar la prueba, con los mismos pliegues para todos."),
-        ui.seccion("El análisis del Entregable 3: la EBM frente a cada referencia", [
+        ], subtitulo="Lo que obtuvo cada modelo dentro del entrenamiento, antes de tocar la prueba, con los mismos pliegues para todos."), corto="BDL y cada benchmark"),
+        ui.plegar(ui.seccion("El análisis del Entregable 3: la EBM frente a cada referencia", [
             _aviso_entregable3(),
+            a_la_ficha,
             ui.grafico(f"{PRE}-dif", fuentes=FUENTES_PRUEBAS),
             html.Div(_bloque_mcs(inicial), id=f"{PRE}-mcs", className="rejilla"),
-        ], subtitulo=html.Span(id=f"{PRE}-s2-sub")),
-        ui.seccion("La EBM frente a una referencia, prueba por prueba", [
+        ], subtitulo=html.Span(id=f"{PRE}-s2-sub")), corto="BDL y cada benchmark"),
+        ui.plegar(ui.seccion("La EBM frente a una referencia, prueba por prueba", [
             ui.rejilla([
                 ui.tarjeta([html.Div(id=f"{PRE}-ficha", className="resultados")], titulo=html.Span(id=f"{PRE}-ficha-titulo"),
                            fuentes=FUENTES_PRUEBAS),
@@ -1164,10 +1164,10 @@ def layout(tarea=None, **_):
             html.Div(id=f"{PRE}-avisos"),
         ], subtitulo=f"Elija una referencia. El veredicto se calcula con los p ajustados por Holm y α = {ui.num(D.ALFA, 2)}; la "
                      "probabilidad de equivalencia práctica se informa aparte, porque no es un valor p.",
-            controles=[referencia], id=f"{PRE}-fichas"),
-        ui.seccion("La EBM frente a la entrega anterior, con la etiqueta de la mediana", _entrega_anterior(),
+            controles=[referencia], id=f"{PRE}-fichas"), corto="BDL y cada benchmark"),
+        ui.plegar(ui.seccion("La EBM frente a la entrega anterior, con la etiqueta de la mediana", _entrega_anterior(),
                    subtitulo="Sección aparte: usa la partición y la etiqueta de la Entrega 2 y no cambia con el control de tarea.",
-                   fuentes=FUENTES_E2 + [D.fuente(BUSQUEDAS_E2), D.fuente("metadatos.json")] + FUENTES_PRUEBA[:2]),
+                   fuentes=FUENTES_E2 + [D.fuente(BUSQUEDAS_E2), D.fuente("metadatos.json")] + FUENTES_PRUEBA[:2]), corto="BDL y cada benchmark"),
     ])
 
 

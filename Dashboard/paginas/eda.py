@@ -616,7 +616,7 @@ def _seccion_datos():
         subtitulo="COFINFAD (Colombian Fintech Financial Analytics Dataset) es un conjunto público de Mendeley Data con dos tablas: "
                   "un registro por cliente y el detalle de sus transacciones. Las tablas de estadística descriptiva cambian con los "
                   "filtros.",
-        fuentes=[F_ETL, F_META, F_ENT], id=f"{PRE}-sec-datos")
+        fuentes=[F_ETL, F_META, F_ENT], id=f"{PRE}-sec-datos", corto="Resumen")
 
 
 # --- 2. El objetivo y el balance de clases ------------------------------------------------------------------------------
@@ -734,16 +734,28 @@ def _balance(f):
     return {"figura": fig, "titulo": titulo, "sub": sub_, "leyenda": ui.leyenda(leyenda), "tabla": tabla, "nota": nota, "etiqueta": etiqueta}
 
 
+def _lamina_objetivo():
+    """Las tres cifras de la diapositiva del objetivo, con todo el entrenamiento (no cambian con los filtros)."""
+    meta, T = M.meta(), _T()
+    altos = int(T[ETQ].sum())
+    resto = len(T) - altos
+    return ui.cifras_lamina([
+        ui.dato(F.pct(meta["prevalencia_entrenamiento"]), "de los clientes de entrenamiento son de riesgo alto: el cuarto superior "
+                                                          "del puntaje.", "Riesgo alto", foco=True),
+        ui.dato(ui.num(_tau(), 4), f"es el umbral τ: el {_percentil()} del puntaje, calculado solo con el entrenamiento.", "Umbral"),
+        ui.dato(f"{ui.num(resto / altos, 1)} a 1", f"es el desbalance: {F.entero(resto)} clientes frente a {F.entero(altos)}.",
+                "Desbalance"),
+    ], 3)
+
+
 def _seccion_objetivo():
-    meta = M.meta()
     return ui.seccion(
-        f"El objetivo: riesgo alto es el cuarto superior del puntaje ({F.pct(meta['prevalencia_entrenamiento'])} del entrenamiento), "
-        "no una fuga observada",
-        [ui.rejilla([ui.grafico(f"{PRE}-hist", fuentes=[F_ENT, F_HIST, F_META]),
-                     ui.grafico(f"{PRE}-balance", alto="bajo", fuentes=[F_ENT, F_META])], "2-1")],
+        "No hay fuga observada: hay un puntaje",
+        [ui.grafico(f"{PRE}-balance", alto="bajo", fuentes=[F_ENT, F_META])],
+        lamina=[_lamina_objetivo(), ui.grafico(f"{PRE}-hist", fuentes=[F_ENT, F_HIST, F_META])],
         subtitulo=f"COFINFAD trae para cada cliente {OBJ}, un puntaje de propensión a la fuga. La etiqueta del trabajo marca como "
                   f"riesgo alto a quien supera τ, el {_percentil()} del puntaje, calculado solo con el entrenamiento.",
-        fuentes=[F_ENT, F_HIST, F_META], id=f"{PRE}-sec-objetivo")
+        fuentes=[F_ENT, F_HIST, F_META], id=f"{PRE}-sec-objetivo", corto="Objetivo", resto="El balance de clases y las fuentes")
 
 
 # --- 3. La trampa de los productos activos ------------------------------------------------------------------------------
@@ -807,12 +819,15 @@ def _lectura_trampa():
 
 def _seccion_trampa():
     r = float(D.fila(D.tabla("eda/asociacion.csv"), variable=AP)["pearson"])
+    te = D.original_json("techo.json") if D.hay_original("techo.json") else None
+    titulo = (f"El puntaje baja {ui.num(abs(te['delta']), 2)} por cada producto activo" if te and te.get("delta")
+              else "El puntaje se generó con los productos activos")
     return ui.seccion(
-        f"La trampa: el puntaje se generó con el número de productos activos (r = {ui.num(r, 3)})",
-        [ui.rejilla([ui.grafico(f"{PRE}-escalera", fuentes=[F_ENT, F_ASOC, F_META]), _lectura_trampa()], "2-1")],
-        subtitulo="La media del puntaje baja en una escalera de pasos casi iguales. La variable se muestra aquí como explicación: "
-                  "ningún modelo la ve.",
-        fuentes=[F_ENT, F_ASOC, F_TECHO], id=f"{PRE}-sec-trampa")
+        titulo, [],
+        lamina=[ui.rejilla([ui.grafico(f"{PRE}-escalera", fuentes=[F_ENT, F_ASOC, F_META]), _lectura_trampa()], "2-1")],
+        subtitulo=f"La trampa: el puntaje se generó con el número de productos activos (r = {ui.num(r, 3)}). La media del puntaje "
+                  "baja en una escalera de pasos casi iguales. La variable se muestra aquí como explicación: ningún modelo la ve.",
+        fuentes=[F_ENT, F_ASOC, F_TECHO], id=f"{PRE}-sec-trampa", corto="La trampa", resto="Cómo leer la escalera y de dónde sale")
 
 
 # --- 4. Distribuciones univariadas --------------------------------------------------------------------------------------
@@ -931,7 +946,7 @@ def _univariada(f, v):
             frases.append(f"El {F.pct(float((xs == 0).mean()))} vale 0: son los clientes sin el dato en el archivo original, a los que "
                           "el ETL imputa 0 (sección de faltantes).")
         if cola:
-            frases.append(f"La barra rayada junta la cola por encima del {_pc(P_COLA)}.")
+            frases.append(f"La barra clara junta la cola por encima del {_pc(P_COLA)}.")
         pares = [("Clientes", F.entero(n)), ("Media", _val(v, xs.mean(), _dec_media(v))), ("Desviación estándar", _val(v, xs.std(), _dec_media(v))),
                  ("Mínimo", _val(v, xs.min())), (_pc(P25).capitalize(), _val(v, q1)), ("Mediana", _val(v, med)),
                  (_pc(P75).capitalize(), _val(v, q3)),
@@ -980,7 +995,7 @@ def _seccion_univariadas():
                   f"pocos valores y las categóricas van en barras, una por valor; las continuas, en un histograma de "
                   f"{N_TRAMOS} tramos fijos. Las edades son {F.enumerar(_num_justo(a, 0) for a in _niveles('age'))} años: un rasgo "
                   "del conjunto sintético, que se generó por cohortes.",
-        controles=[selector], fuentes=[F_ENT, F_VARS], id=f"{PRE}-sec-univariadas")
+        controles=[selector], fuentes=[F_ENT, F_VARS], id=f"{PRE}-sec-univariadas", corto="Univariado")
 
 
 # --- 5. Explorador bivariado ----------------------------------------------------------------------------------------------
@@ -1198,7 +1213,7 @@ def _seccion_bivariado():
                   f"una x continua se dibuja una muestra fija de clientes y la mediana por tramos; con una x categórica o de pocos "
                   f"valores, cajas. El color agrupa en a lo más {PALABRA[max(RAMPA)]} niveles con orden (la etiqueta, las cohortes, una "
                   "ordinal o los tercios de una numérica): las categóricas sin orden van en el eje x.",
-        fuentes=[F_ENT, F_ASOC], id=f"{PRE}-sec-bivariado")
+        fuentes=[F_ENT, F_ASOC], id=f"{PRE}-sec-bivariado", corto="Bivariado")
 
 
 # --- 6. Correlaciones de Spearman -----------------------------------------------------------------------------------------
@@ -1306,12 +1321,14 @@ def _seccion_correlacion():
         {"label": f"Las {PALABRA[N_MATRIZ]} más asociadas", "value": "corta"},
         {"label": "Todas las numéricas", "value": "todas"}], INICIAL["matriz"], pequeno=True))
     return ui.seccion(
-        f"Correlaciones: {PALABRA.get(k, F.entero(k))} pares de predictores con {RHO_ABS} ≥ {ui.num(DUPLICADO, 2)} repiten la misma información",
-        [ui.grafico(f"{PRE}-corr", alto="alto", fuentes=[F_ENT, F_ASOC])],
-        subtitulo=f"Spearman mide asociaciones monótonas, aunque no sean lineales, y no se altera con las colas largas. Los "
+        f"{PALABRA.get(k, F.entero(k)).capitalize()} pares de predictores repiten la misma información", [],
+        lamina=[ui.grafico(f"{PRE}-corr", alto="alto", fuentes=[F_ENT, F_ASOC])],
+        resto="Cómo se midió la asociación",
+        subtitulo=f"Correlaciones: {PALABRA.get(k, F.entero(k))} pares de predictores con {RHO_ABS} ≥ {ui.num(DUPLICADO, 2)}. "
+                  f"Spearman mide asociaciones monótonas, aunque no sean lineales, y no se altera con las colas largas. Los "
                   f"{len(_numericas())} predictores numéricos, el puntaje y los productos activos; las categóricas y booleanas se "
                   "resumen con su η² con el puntaje.",
-        controles=[control], fuentes=[F_ENT, F_ASOC], id=f"{PRE}-sec-correlacion")
+        controles=[control], fuentes=[F_ENT, F_ASOC], id=f"{PRE}-sec-correlacion", corto="Correlaciones")
 
 
 # --- 7. Faltantes y atípicos ----------------------------------------------------------------------------------------------
@@ -1500,7 +1517,7 @@ def _seccion_faltantes_atipicos():
         subtitulo="Los faltantes se cuentan en las columnas originales, antes del ETL (con los filtros, con las indicadoras falta__ del "
                   f"entrenamiento). Los atípicos, con la regla de Tukey: fuera de {ui.num(TUKEY, 1)} rangos intercuartílicos de la caja "
                   "central.",
-        fuentes=[F_FALT, F_ENT], id=f"{PRE}-sec-faltantes")
+        fuentes=[F_FALT, F_ENT], id=f"{PRE}-sec-faltantes", corto="Faltantes y atípicos")
 
 
 # --- 8. Transformaciones y control de la fuga de información ----------------------------------------------------------------
@@ -1602,7 +1619,7 @@ def _seccion_transformaciones():
                                 fuentes=[F_ETL, F_VARS], id=f"{PRE}-derivadas")], "1-1")],
         subtitulo="Lo que se hizo con los datos antes de modelar, por qué, y cómo se evitó que la respuesta o la prueba se colaran en "
                   "el entrenamiento. Lo marcado «comprobado aquí» se calcula al abrir la página.",
-        fuentes=[F_ETL, F_META, F_ENT], id=f"{PRE}-sec-fuga")
+        fuentes=[F_ETL, F_META, F_ENT], id=f"{PRE}-sec-fuga", corto="Preparación")
 
 
 # --- Filtros globales ---------------------------------------------------------------------------------------------------
@@ -1629,17 +1646,24 @@ def _tarjeta_filtros():
         _campo("Rango de", ui.segmentado(f"{PRE}-rango-var", [{"label": CORTO[v], "value": v} for v in RANGO_VARIABLES], var, pequeno=True,
                                          persistir=False)),
         _deslizador_rango(f"{PRE}-rango", _nombre(var), lo, hi, paso, [lo, hi], _marcas_rango(var), _texto_rango(var, lo, hi)),
-    ], className="panel__grupo")
-    return ui.tarjeta([
-        html.Div([html.P("Filtros globales", className="panel__titulo"),
-                  ui.boton("Quitar los filtros", id=f"{PRE}-limpiar", icono="cerrar", pequeno=True)], className="panel__cab"),
+    ], className="filtros__rango")
+    # Una tarjeta baja: los campos a la izquierda y el recuento a la derecha; la nota larga, plegada
+    campos = html.Div([
         ui.rejilla([ui.selector(f"{PRE}-cohorte", cohortes, TODAS, "Cohorte de edad", persistir=False),
                     ui.selector(f"{PRE}-segmento", segmentos, TODAS, f"{_nombre('customer_segment')}", persistir=False),
                     ui.selector(f"{PRE}-canal", canales, TODAS, f"{_nombre('acquisition_channel')}", persistir=False)], "3"),
-        ui.rejilla([rango, html.Div(_contador(_filtro(None, None, None, None, None)), id=f"{PRE}-contador")], "1-1"),
-        ui.nota(f"Cambian todos los gráficos, tablas y frases de la página. Solo los {F.entero(len(_T()))} clientes de entrenamiento. No hay selector de fechas: las "
-                f"{PALABRA.get(len(fechas), F.entero(len(fechas)))} columnas de fecha ({F.enumerar(fechas)}) se eliminaron en el ETL y "
-                "ningún predictor es una fecha. Los segmentos y canales van como vienen en COFINFAD."),
+        rango,
+        ui.desplegable("Qué cambian los filtros", ui.nota(
+            f"Cambian todos los gráficos, tablas y frases de la página. Solo los {F.entero(len(_T()))} clientes de entrenamiento. No hay selector de fechas: las "
+            f"{PALABRA.get(len(fechas), F.entero(len(fechas)))} columnas de fecha ({F.enumerar(fechas)}) se eliminaron en el ETL y "
+            "ningún predictor es una fecha. Los segmentos y canales van como vienen en COFINFAD."), llano=True),
+    ], className="filtros__campos")
+    resumen = html.Div(_contador(_filtro(None, None, None, None, None)), id=f"{PRE}-contador", className="filtros__resumen")
+    # El título es un párrafo, no un h3: la tarjeta va en la cabecera, antes del primer h2 de la página
+    return ui.tarjeta([
+        html.Div([html.P("Filtros globales", className="panel__titulo"),
+                  ui.boton("Quitar los filtros", id=f"{PRE}-limpiar", icono="cerrar", pequeno=True)], className="panel__cab"),
+        ui.rejilla([campos, resumen], "2-1"),
     ], id=f"{PRE}-filtros")
 
 
@@ -1654,15 +1678,17 @@ def _subtitulo():
 
 def layout(**_):
     return ui.pantalla([
-        ui.encabezado(PREGUNTA, _subtitulo(), pantalla=PANTALLA, respuesta=[_tarjeta_filtros()]),
-        _seccion_datos(),
+        ui.encabezado(PREGUNTA, _subtitulo(), pantalla=PANTALLA,
+                      respuesta=[ui.detalle([_tarjeta_filtros()], "Filtrar los clientes: cohorte, segmento, canal y rango de una variable",
+                                            id=f"{PRE}-plegar-filtros")]),
         _seccion_objetivo(),
+        ui.plegar(_seccion_datos(), corto="Objetivo"),
         _seccion_trampa(),
         _seccion_univariadas(),
         _seccion_bivariado(),
         _seccion_correlacion(),
         _seccion_faltantes_atipicos(),
-        _seccion_transformaciones(),
+        ui.plegar(_seccion_transformaciones(), corto="Faltantes y atípicos"),
     ])
 
 
